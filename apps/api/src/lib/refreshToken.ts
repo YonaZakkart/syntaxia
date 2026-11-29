@@ -166,16 +166,4 @@ export async function revokeAllUserRefreshTokens(
   });
 }
 
-/**
- * Remove expired rows so the table does not grow forever.
- *
- * Revoked-but-unexpired rows are kept so replay of an old token can still be
- * detected. Intended to be called by a scheduled job (see docs/architecture.md).
- */
-export async function cleanupRefreshTokens(): Promise<number> {
-  const result = await prisma.refreshToken.deleteMany({
-    where: { expiresAt: { lt: new Date() } },
-  });
-
-  return result.count;
-}
+export { cleanupExpiredRefreshTokens as cleanupRefreshTokens } from '@syntaxia/db';
