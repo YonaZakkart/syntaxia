@@ -147,6 +147,7 @@ apps/web/          Next.js frontend (port 3000)
 apps/api/          Hono API (port 3001)
 services/worker/   BullMQ consumer + Docker sandbox
 packages/db/       Prisma schema, client and seed script
+packages/execution-contracts/  Shared execution limits and run-state contract
 docs/              Public documentation
 ```
 

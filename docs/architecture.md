@@ -8,6 +8,7 @@ Syntaxia is a pnpm monorepo with three deployable workspaces:
 | `apps/api` | Hono HTTP API (default port `3001`) |
 | `services/worker` | BullMQ consumer that executes code in Docker sandboxes |
 | `packages/db` | Prisma schema, generated client and seed script |
+| `packages/execution-contracts` | Shared execution limits and ephemeral run-state contract |
 
 PostgreSQL stores users, challenges and submissions. Redis backs the BullMQ
 queue, rate limiting and the ephemeral "Run Code" state. User code never runs
@@ -169,6 +170,9 @@ default**, then clamped to safe ranges:
 | Output | 1 MB per stream | 1 KB–10 MB |
 
 Language defaults can differ (for example Java uses 512 MB for the JVM).
+
+The contract lives in `packages/execution-contracts` and is shared by the API
+and the worker, so both resolve limits identically.
 
 ## Sandbox isolation
 
