@@ -1,15 +1,18 @@
 import './lib/env';
 import { type Prisma, prisma } from '@syntaxia/db';
+import {
+  type ExecutionRunState,
+  resolveExecutionLimits,
+  saveRunState,
+} from '@syntaxia/execution-contracts';
 import { type Job, Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
-import { resolveExecutionLimits } from './lib/limits';
 import {
   REFRESH_TOKEN_CLEANUP_JOB,
   REFRESH_TOKEN_CLEANUP_SCHEDULER_ID,
   resolveRefreshTokenCleanupIntervalMs,
   runRefreshTokenCleanup,
 } from './lib/refresh-token-cleanup';
-import { type ExecutionRunState, saveRunState } from './lib/run-store';
 import { runTests } from './lib/test-runner';
 
 const connection = new IORedis(
