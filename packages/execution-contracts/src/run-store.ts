@@ -2,8 +2,8 @@
  * Ephemeral state for "Run Code" executions.
  *
  * Runs are intentionally NOT persisted in PostgreSQL: they live only in Redis
- * with a short TTL so the client can poll for the result. Keep this contract in
- * sync with services/worker/src/lib/run-store.ts (the writer).
+ * with a short TTL so the client can poll for the result. The API is the reader
+ * and the worker is the writer; both share this contract.
  */
 export const RUN_STATE_KEY_PREFIX = 'execution:run:';
 export const RUN_STATE_TTL_SECONDS = 5 * 60;
@@ -34,8 +34,8 @@ export interface ExecutionRunResult {
   testsTotal: number;
   totalDurationMs: number;
   testResults: ExecutionRunTestResult[];
-  failedTestCaseId?: string;
-  errorMessage?: string;
+  failedTestCaseId?: string | null;
+  errorMessage?: string | null;
 }
 
 export interface ExecutionRunState {

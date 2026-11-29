@@ -8,7 +8,7 @@ import {
   deleteRunState,
   readRunState,
   saveRunState,
-} from './runStore';
+} from './run-store';
 
 class MemoryStore implements RunStateStore {
   values = new Map<string, string>();

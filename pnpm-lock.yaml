@@ -29,6 +29,9 @@ importers:
       '@syntaxia/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@syntaxia/execution-contracts':
+        specifier: workspace:*
+        version: link:../../packages/execution-contracts
       bcrypt:
         specifier: ^6.0.0
         version: 6.0.0
@@ -138,11 +141,26 @@ importers:
         specifier: ^5.5.0
         version: 5.9.3
 
+  packages/execution-contracts:
+    devDependencies:
+      '@types/node':
+        specifier: ^20.14.0
+        version: 20.19.43
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.5.0
+        version: 5.9.3
+
   services/worker:
     dependencies:
       '@syntaxia/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@syntaxia/execution-contracts':
+        specifier: workspace:*
+        version: link:../../packages/execution-contracts
       bullmq:
         specifier: ^6.7.6
         version: 6.7.6(ioredis@6.0.0)

@@ -6,10 +6,11 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "node --import tsx --test src/lib/test-runner.test.ts src/lib/limits.test.ts src/lib/sandbox-hardening.test.ts src/lib/typescript-sandbox.test.ts src/lib/refresh-token-cleanup.test.ts",
+    "test": "node --import tsx --test src/lib/test-runner.test.ts src/lib/sandbox-hardening.test.ts src/lib/typescript-sandbox.test.ts src/lib/refresh-token-cleanup.test.ts",
     "test:adversarial": "node --import tsx scripts/sandbox-adversarial.ts"
   },
   "dependencies": {
+    "@syntaxia/execution-contracts": "workspace:*",
     "@syntaxia/db": "workspace:*",
     "bullmq": "^6.7.6",
     "dockerode": "^5.0.1",

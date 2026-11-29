@@ -1,10 +1,13 @@
 import type { TestCase } from '@syntaxia/db';
 import {
+  type ExecutionLimits,
+  GLOBAL_DEFAULT_LIMITS,
+} from '@syntaxia/execution-contracts';
+import {
   type ExecutionResult,
   type SandboxRunOptions,
   executeInSandbox,
 } from './docker-sandbox';
-import { type ExecutionLimits, GLOBAL_DEFAULT_LIMITS } from './limits';
 
 export type SandboxExecutor = (
   code: string,
