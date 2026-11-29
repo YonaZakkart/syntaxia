@@ -11,7 +11,8 @@
     "db:migrate": "node scripts/run-with-env.cjs prisma migrate dev",
     "db:seed": "node scripts/run-with-env.cjs tsx seed.ts",
     "build": "tsc",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "test": "node --import tsx --test index.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.15.0"
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@types/node": "^20.14.0",
     "prisma": "^5.15.0",
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "tsx": "^4.23.15"
   }
 }
