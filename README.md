@@ -111,6 +111,8 @@ Base URL: `http://localhost:3001`
 | `GET` | `/api/submissions/:id` | Submission detail with test results |
 | `POST` | `/api/executions` | Run code against public tests (ephemeral) |
 | `GET` | `/api/executions/:runId` | Poll an ephemeral run |
+| `GET` | `/metrics` | Prometheus metrics (restrict in production) |
+| `POST` | `/api/telemetry/errors` | Client error report (rate-limited) |
 
 Protected routes expect `Authorization: Bearer <access-token>`. Responses use
 `{ success: true, data }` or `{ success: false, error, details? }`.
@@ -161,8 +163,20 @@ apps/api/          Hono API (port 3001)
 services/worker/   BullMQ consumer + Docker sandbox
 packages/db/       Prisma schema, client and seed script
 packages/execution-contracts/  Shared execution limits and run-state contract
+packages/observability/  JSON logs, trace ids and Prometheus metrics
 docs/              Public documentation
 ```
+
+## Observability
+
+- API and worker emit JSON logs with a shared `x-trace-id`; the API returns it
+  in the response header and includes it in queued jobs.
+- API metrics: `GET /metrics` (Prometheus). Worker metrics:
+  `GET http://localhost:9464/metrics`, configurable with `WORKER_METRICS_PORT`.
+- Client errors are reported to `POST /api/telemetry/errors` and logged
+  server-side.
+- `LOG_LEVEL` controls verbosity (default `info`). Logs never include user code,
+  tokens or cookies.
 
 ## Security
 

@@ -9,6 +9,7 @@ Syntaxia is a pnpm monorepo with three deployable workspaces:
 | `services/worker` | BullMQ consumer that executes code in Docker sandboxes |
 | `packages/db` | Prisma schema, generated client and seed script |
 | `packages/execution-contracts` | Shared execution limits and ephemeral run-state contract |
+| `packages/observability` | JSON logger, trace ids and in-memory Prometheus metrics |
 
 PostgreSQL stores users, challenges and submissions. Redis backs the BullMQ
 queue, rate limiting and the ephemeral "Run Code" state. User code never runs
@@ -209,6 +210,35 @@ unreachable; a host-only `#include` → compilation error; an expensive but vali
 compile → cut at the 10-second compile timeout. The container is always stopped
 and removed, and the host stays stable.
 
+## Observability
+
+Logs are JSON on stdout/stderr with `time`, `level`, `service`, `msg` and
+context fields. The API accepts or generates `x-trace-id`, returns it in the
+response and includes it in queued jobs; the worker logs the same id for the
+job, test runner and sandbox.
+
+```json
+{"time":"...","level":"info","service":"api","traceId":"...","method":"POST","path":"/api/submissions","status":201,"durationMs":20,"msg":"request"}
+```
+
+Metrics use Prometheus text format:
+
+- API `GET /metrics`: HTTP requests and duration, submissions/runs created, API
+  and client errors, queue gauges.
+- Worker `GET /metrics` on `WORKER_METRICS_PORT` (default `9464`): jobs
+  processed/duration/wait, sandbox duration, worker errors, queue gauges.
+- Worker `GET /health`.
+
+Client errors are reported to `POST /api/telemetry/errors` and logged with the
+client message and stack. Logs never include user code, tokens or cookies.
+
+Suggested alert thresholds for the production runbook: queue waiting > 100 for
+5 minutes, job wait p95 > 30 s, API 5xx rate > 5%, worker job failures > 1%
+over 15 minutes.
+
+Metrics are per process and reset on restart; scrape them from Prometheus or an
+equivalent system. Restrict `/metrics` to the internal network in production.
+
 ## API overview
 
 | Method | Path | Auth | Description |
@@ -225,6 +255,8 @@ and removed, and the host stays stable.
 | `GET` | `/api/submissions/:id` | Bearer | Submission detail + test results |
 | `POST` | `/api/executions` | Bearer | Run code against public tests |
 | `GET` | `/api/executions/:runId` | Bearer | Poll an ephemeral run |
+| `GET` | `/metrics` | No | Prometheus metrics (restrict in production) |
+| `POST` | `/api/telemetry/errors` | No | Client error report (20 / min) |
 
 All responses use `{ success: true, data }` or
 `{ success: false, error, details? }`.
@@ -240,6 +272,7 @@ Rate limiting uses Redis and returns `429` with `Retry-After` headers:
 | Submit (`POST /api/submissions`) | 30 / min |
 | History / detail (`GET /api/submissions*`) | Global bucket (100 / min) |
 | Run Code | 30 / min per user (shared bucket with submissions) |
+| Client errors | 20 / min per IP |
 
 ## Data model
 
@@ -267,8 +300,10 @@ Copy `.env.example` to `.env` and set at least `DATABASE_URL`, `REDIS_URL` and
 openssl rand -base64 64
 ```
 
-`PORT` is optional (default `3001`). Injected environment variables always win
-over `.env`, so production deployments can ignore the file.
+`PORT` is optional (default `3001`). `LOG_LEVEL` (default `info`) and
+`WORKER_METRICS_PORT` (default `9464`) are optional. Injected environment
+variables always win over `.env`, so production deployments can ignore the
+file.
 
 ### Local infrastructure
 

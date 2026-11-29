@@ -1,6 +1,8 @@
 import { type Prisma, prisma } from '@syntaxia/db';
+import { serializeError } from '@syntaxia/observability';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { logger, submissionsCreated } from '../lib/observability';
 import { executionQueue } from '../lib/queue';
 import { authMiddleware } from '../middleware/auth';
 import { submissionRateLimit } from '../middleware/rateLimit';
@@ -141,7 +143,10 @@ app.get('/', authMiddleware, async (c) => {
       data: { items, total, limit, offset },
     });
   } catch (error) {
-    console.error('Error listing submissions:', error);
+    logger.error('submission_list_failed', {
+      traceId: c.get('traceId'),
+      error: serializeError(error),
+    });
     return c.json({ success: false, error: 'Internal Server Error' }, 500);
   }
 });
@@ -195,12 +200,17 @@ app.get('/:id', authMiddleware, async (c) => {
       data: { ...submission, execution },
     });
   } catch (error) {
-    console.error('Error fetching submission:', error);
+    logger.error('submission_detail_failed', {
+      traceId: c.get('traceId'),
+      error: serializeError(error),
+    });
     return c.json({ success: false, error: 'Internal Server Error' }, 500);
   }
 });
 
 app.post('/', submissionRateLimit, authMiddleware, async (c) => {
+  const traceId = c.get('traceId');
+
   try {
     const user = c.get('user'); // Typed through the Env generic above
     if (!user) {
@@ -241,13 +251,26 @@ app.post('/', submissionRateLimit, authMiddleware, async (c) => {
       },
     });
 
+    logger.info('submission_created', {
+      traceId,
+      submissionId: submission.id,
+      challengeId: validated.challengeId,
+      languageId: validated.languageId,
+    });
+    submissionsCreated.inc();
+
     // 3. Enqueue the job for the Execution Engine
     try {
       await executionQueue.add('execute-code', {
         submissionId: submission.id,
+        traceId,
       });
     } catch (error) {
-      console.error('Error queueing submission:', error);
+      logger.error('submission_enqueue_failed', {
+        traceId,
+        submissionId: submission.id,
+        error: serializeError(error),
+      });
       // Do not leave the submission stuck in QUEUED forever.
       await prisma.submission
         .update({
@@ -255,10 +278,11 @@ app.post('/', submissionRateLimit, authMiddleware, async (c) => {
           data: { status: 'SYSTEM_ERROR' },
         })
         .catch((updateError) => {
-          console.error(
-            'Error marking submission as SYSTEM_ERROR:',
-            updateError
-          );
+          logger.error('submission_status_update_failed', {
+            traceId,
+            submissionId: submission.id,
+            error: serializeError(updateError),
+          });
         });
 
       return c.json(
@@ -287,7 +311,10 @@ app.post('/', submissionRateLimit, authMiddleware, async (c) => {
         400
       );
     }
-    console.error('Error creating submission:', error);
+    logger.error('submission_create_failed', {
+      traceId,
+      error: serializeError(error),
+    });
     return c.json({ success: false, error: 'Internal Server Error' }, 500);
   }
 });
