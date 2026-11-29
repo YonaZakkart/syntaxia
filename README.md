@@ -1,6 +1,6 @@
 # Syntaxia
 
-**Current version**: `0.7.0` — backend complete, frontend through submission history.
+**Current version**: `0.8.0` — backend and frontend complete, hardening and technical debt resolved.
 
 AI-powered coding practice platform and online judge. Solve challenges in the
 browser, run code against public tests, and submit solutions for grading in an
@@ -17,6 +17,7 @@ isolated Docker sandbox.
 - Challenge catalog, detail view and Monaco editor
 - Run Code against public tests and submit for full grading
 - Submission history with per-test results, filters and detail timeline
+- Versioned Prisma migrations and scheduled refresh-token cleanup
 - Seed data for languages and challenges (idempotent)
 
 ## Tech stack
@@ -146,10 +147,11 @@ the refresh cookie on reload.
 | API, auth, queue, worker, sandbox | Complete |
 | Challenge and submission endpoints | Complete |
 | Frontend | Phase 7 (catalog + detail + editor + history) |
+| Hardening and technical debt | Complete (`0.8.0`) |
 | MVP target | `1.0.0` |
 
-The next milestones are hardening (`0.8.0`), production readiness
-(`0.9.0`) and the MVP release (`1.0.0`).
+The next milestones are production readiness (`0.9.0`) and the MVP release
+(`1.0.0`).
 
 ## Project structure
 
