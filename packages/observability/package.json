@@ -1,0 +1,17 @@
+{
+  "name": "@syntaxia/observability",
+  "version": "0.8.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --import tsx --test src/logger.test.ts src/metrics.test.ts src/trace.test.ts",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.5.0"
+  }
+}
