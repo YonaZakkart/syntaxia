@@ -12,7 +12,10 @@
     "db:seed": "node scripts/run-with-env.cjs tsx seed.ts",
     "build": "tsc",
     "clean": "rm -rf dist",
-    "test": "node --import tsx --test index.test.ts"
+    "test": "node --import tsx --test index.test.ts",
+    "db:migrate:deploy": "node scripts/run-with-env.cjs prisma migrate deploy",
+    "db:migrate:status": "node scripts/run-with-env.cjs prisma migrate status",
+    "db:baseline": "node scripts/run-with-env.cjs prisma migrate resolve --applied 20261127000000_init"
   },
   "dependencies": {
     "@prisma/client": "^5.15.0"

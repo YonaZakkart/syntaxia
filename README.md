@@ -53,8 +53,8 @@ cp apps/web/.env.example apps/web/.env.local
 # 4. Start PostgreSQL (:5433) and Redis (:6379)
 pnpm dev:infra
 
-# 5. Create the schema and load seed data
-pnpm db:push
+# 5. Apply migrations and load seed data
+pnpm db:migrate:deploy
 pnpm db:seed
 
 # 6. Run the frontend (http://localhost:3000), API (http://localhost:3001)
@@ -65,6 +65,17 @@ pnpm dev
 The database scripts load the root `.env` automatically, so no per-package env
 file or symlink is needed. Environment variables already injected by the host
 take precedence over `.env`.
+
+If your local database was created with `db push` before `0.8.0`, baseline it
+once instead of applying the initial migration:
+
+```bash
+pnpm db:baseline
+pnpm db:migrate:deploy
+```
+
+For schema changes during development, use `pnpm db:migrate` and commit the
+generated migration. `pnpm db:push` is only for throwaway local databases.
 
 For the worker only:
 

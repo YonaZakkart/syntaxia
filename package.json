@@ -22,7 +22,10 @@
     "db:studio": "pnpm --filter @syntaxia/db db:studio",
     "db:generate": "pnpm --filter @syntaxia/db db:generate",
     "db:migrate": "pnpm --filter @syntaxia/db db:migrate",
-    "db:seed": "pnpm --filter @syntaxia/db db:seed"
+    "db:seed": "pnpm --filter @syntaxia/db db:seed",
+    "db:migrate:deploy": "pnpm --filter @syntaxia/db db:migrate:deploy",
+    "db:migrate:status": "pnpm --filter @syntaxia/db db:migrate:status",
+    "db:baseline": "pnpm --filter @syntaxia/db db:baseline"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
