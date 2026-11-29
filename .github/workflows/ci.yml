@@ -72,7 +72,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: pnpm db:generate
-      - name: Push database schema
-        run: pnpm db:push
+      - name: Apply database migrations
+        run: pnpm db:migrate:deploy
+      - name: Build TypeScript sandbox image
+        run: docker build -f docker/typescript.Dockerfile -t syntaxia/typescript-runner docker/
       - name: Run tests
         run: pnpm test

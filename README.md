@@ -1,6 +1,6 @@
 # Syntaxia
 
-**Current version**: `0.7.0` — backend complete, frontend through submission history.
+**Current version**: `0.8.0` — backend and frontend complete, hardening and technical debt resolved.
 
 AI-powered coding practice platform and online judge. Solve challenges in the
 browser, run code against public tests, and submit solutions for grading in an
@@ -9,6 +9,7 @@ isolated Docker sandbox.
 ## Features
 
 - Coding challenges with an integrated online judge
+- TypeScript, JavaScript, Python, C++ and Java execution in the sandbox
 - Secure code execution sandbox (Docker, no network, resource limits)
 - "Run Code" against public test cases without polluting submission history
 - JWT authentication with rotating refresh tokens
@@ -16,6 +17,7 @@ isolated Docker sandbox.
 - Challenge catalog, detail view and Monaco editor
 - Run Code against public tests and submit for full grading
 - Submission history with per-test results, filters and detail timeline
+- Versioned Prisma migrations and scheduled refresh-token cleanup
 - Seed data for languages and challenges (idempotent)
 
 ## Tech stack
@@ -40,20 +42,23 @@ isolated Docker sandbox.
 # 1. Install dependencies
 pnpm install
 
-# 2. Configure the environment
+# 2. Build the TypeScript sandbox image (required for TypeScript challenges)
+docker build -f docker/typescript.Dockerfile -t syntaxia/typescript-runner docker/
+
+# 3. Configure the environment
 cp .env.example .env
 cp apps/web/.env.example apps/web/.env.local
 # Edit .env and set a real JWT_SECRET:
 #   openssl rand -base64 64
 
-# 3. Start PostgreSQL (:5433) and Redis (:6379)
+# 4. Start PostgreSQL (:5433) and Redis (:6379)
 pnpm dev:infra
 
-# 4. Create the schema and load seed data
-pnpm db:push
+# 5. Apply migrations and load seed data
+pnpm db:migrate:deploy
 pnpm db:seed
 
-# 5. Run the frontend (http://localhost:3000), API (http://localhost:3001)
+# 6. Run the frontend (http://localhost:3000), API (http://localhost:3001)
 #    and the execution worker
 pnpm dev
 ```
@@ -61,6 +66,17 @@ pnpm dev
 The database scripts load the root `.env` automatically, so no per-package env
 file or symlink is needed. Environment variables already injected by the host
 take precedence over `.env`.
+
+If your local database was created with `db push` before `0.8.0`, baseline it
+once instead of applying the initial migration:
+
+```bash
+pnpm db:baseline
+pnpm db:migrate:deploy
+```
+
+For schema changes during development, use `pnpm db:migrate` and commit the
+generated migration. `pnpm db:push` is only for throwaway local databases.
 
 For the worker only:
 
@@ -131,10 +147,11 @@ the refresh cookie on reload.
 | API, auth, queue, worker, sandbox | Complete |
 | Challenge and submission endpoints | Complete |
 | Frontend | Phase 7 (catalog + detail + editor + history) |
+| Hardening and technical debt | Complete (`0.8.0`) |
 | MVP target | `1.0.0` |
 
-The next milestones are hardening (`0.8.0`), production readiness
-(`0.9.0`) and the MVP release (`1.0.0`).
+The next milestones are production readiness (`0.9.0`) and the MVP release
+(`1.0.0`).
 
 ## Project structure
 
@@ -143,6 +160,7 @@ apps/web/          Next.js frontend (port 3000)
 apps/api/          Hono API (port 3001)
 services/worker/   BullMQ consumer + Docker sandbox
 packages/db/       Prisma schema, client and seed script
+packages/execution-contracts/  Shared execution limits and run-state contract
 docs/              Public documentation
 ```
 
@@ -151,8 +169,12 @@ docs/              Public documentation
 - `JWT_SECRET` is required; the API fails fast if it is missing.
 - Access tokens last 15 minutes; refresh tokens last 7 days and rotate on every
   use. Reuse revokes all sessions for that user.
+- The worker removes expired refresh tokens every 24 hours (configurable); rows
+  revoked before expiry are kept for replay detection.
 - User code runs in disposable containers with no network, a non-root user,
   dropped capabilities and time/memory/output limits.
+- The sandbox is verified against fork bombs, memory exhaustion, host
+  filesystem access, network isolation and compile-time abuse.
 - Set `NODE_ENV=production` behind TLS so the refresh cookie is sent as
   `Secure`.
 

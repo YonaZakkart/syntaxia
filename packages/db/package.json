@@ -1,6 +1,6 @@
 {
   "name": "@syntaxia/db",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -11,7 +11,11 @@
     "db:migrate": "node scripts/run-with-env.cjs prisma migrate dev",
     "db:seed": "node scripts/run-with-env.cjs tsx seed.ts",
     "build": "tsc",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "test": "node --import tsx --test index.test.ts",
+    "db:migrate:deploy": "node scripts/run-with-env.cjs prisma migrate deploy",
+    "db:migrate:status": "node scripts/run-with-env.cjs prisma migrate status",
+    "db:baseline": "node scripts/run-with-env.cjs prisma migrate resolve --applied 20261127000000_init"
   },
   "dependencies": {
     "@prisma/client": "^5.15.0"
@@ -19,6 +23,7 @@
   "devDependencies": {
     "@types/node": "^20.14.0",
     "prisma": "^5.15.0",
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "tsx": "^4.23.15"
   }
 }

@@ -1,9 +1,18 @@
 import './lib/env';
 import { type Prisma, prisma } from '@syntaxia/db';
-import { type Job, Worker } from 'bullmq';
+import {
+  type ExecutionRunState,
+  resolveExecutionLimits,
+  saveRunState,
+} from '@syntaxia/execution-contracts';
+import { type Job, Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
-import { resolveExecutionLimits } from './lib/limits';
-import { type ExecutionRunState, saveRunState } from './lib/run-store';
+import {
+  REFRESH_TOKEN_CLEANUP_JOB,
+  REFRESH_TOKEN_CLEANUP_SCHEDULER_ID,
+  resolveRefreshTokenCleanupIntervalMs,
+  runRefreshTokenCleanup,
+} from './lib/refresh-token-cleanup';
 import { runTests } from './lib/test-runner';
 
 const connection = new IORedis(
@@ -275,8 +284,57 @@ worker.on('failed', (job, err) => {
   console.error(`Job ${job?.id} failed:`, err.message);
 });
 
+const maintenanceQueue = new Queue('maintenance', { connection });
+
+const maintenanceWorker = new Worker(
+  'maintenance',
+  async (job) => {
+    if (job.name !== REFRESH_TOKEN_CLEANUP_JOB) {
+      throw new Error(`Unsupported maintenance job: ${job.name}`);
+    }
+
+    return runRefreshTokenCleanup();
+  },
+  { connection }
+);
+
+maintenanceWorker.on('failed', (job, err) => {
+  console.error(`Maintenance job ${job?.id} failed:`, err.message);
+});
+
+async function scheduleRefreshTokenCleanup() {
+  const intervalMs = resolveRefreshTokenCleanupIntervalMs();
+
+  await maintenanceQueue.upsertJobScheduler(
+    REFRESH_TOKEN_CLEANUP_SCHEDULER_ID,
+    { every: intervalMs },
+    {
+      name: REFRESH_TOKEN_CLEANUP_JOB,
+      data: {},
+      opts: { removeOnComplete: true, removeOnFail: 100 },
+    }
+  );
+
+  console.log(
+    `[maintenance] Refresh token cleanup scheduled every ${intervalMs} ms`
+  );
+
+  await runRefreshTokenCleanup().catch((error) => {
+    console.error('[maintenance] Initial refresh token cleanup failed:', error);
+  });
+}
+
+void scheduleRefreshTokenCleanup().catch((error) => {
+  console.error(
+    '[maintenance] Could not schedule refresh token cleanup:',
+    error
+  );
+});
+
 async function shutdown(signal: NodeJS.Signals) {
   console.log(`\nReceived ${signal}, shutting down worker...`);
+  await maintenanceWorker.close();
+  await maintenanceQueue.close();
   await worker.close();
   await connection.quit().catch(() => undefined);
   await prisma.$disconnect();

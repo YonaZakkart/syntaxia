@@ -1,14 +1,15 @@
 {
   "name": "@syntaxia/api",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "JWT_SECRET=test-secret node --import tsx --test src/middleware/auth.test.ts src/lib/limits.test.ts src/lib/runStore.test.ts"
+    "test": "JWT_SECRET=test-secret node --import tsx --test src/middleware/auth.test.ts"
   },
   "dependencies": {
+    "@syntaxia/execution-contracts": "workspace:*",
     "@hono/node-server": "^2.1.8",
     "@syntaxia/db": "workspace:*",
     "bcrypt": "^6.0.0",

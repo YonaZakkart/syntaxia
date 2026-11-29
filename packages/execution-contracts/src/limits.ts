@@ -1,29 +1,28 @@
-// Keep in sync with services/worker/src/lib/limits.ts (enforcement point).
-// Extracted to share one implementation between the detail endpoint and tests;
-// unify both copies in a shared package during fix/general-stabilization.
 export interface ExecutionLimits {
   timeLimitMs: number;
   memoryLimitMb: number;
   outputLimitBytes: number;
 }
 
-const GLOBAL_DEFAULT_LIMITS: ExecutionLimits = {
+export const GLOBAL_DEFAULT_LIMITS: ExecutionLimits = {
   timeLimitMs: 5000,
   memoryLimitMb: 256,
   outputLimitBytes: 1024 * 1024,
 };
 
+// Guard rails: values outside these ranges are clamped so a bad row in
+// the database cannot disable the sandbox limits.
 const TIME_LIMIT_RANGE = { min: 100, max: 60_000 };
 const MEMORY_LIMIT_RANGE = { min: 32, max: 2048 };
 const OUTPUT_LIMIT_RANGE = { min: 1024, max: 10 * 1024 * 1024 };
 
-interface ChallengeOverrides {
+export interface ChallengeLimitOverrides {
   timeLimitMs: number | null;
   memoryLimitMb: number | null;
   outputLimitBytes: number | null;
 }
 
-interface LanguageDefaults {
+export interface LanguageLimitDefaults {
   defaultTimeLimitMs: number;
   defaultMemoryLimitMb: number;
   defaultOutputLimitBytes: number;
@@ -50,8 +49,8 @@ function pick(
  * challenge override > language default > global default.
  */
 export function resolveExecutionLimits(
-  challenge: ChallengeOverrides,
-  language: LanguageDefaults
+  challenge: ChallengeLimitOverrides,
+  language: LanguageLimitDefaults
 ): ExecutionLimits {
   return {
     timeLimitMs: pick(

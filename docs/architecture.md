@@ -8,6 +8,7 @@ Syntaxia is a pnpm monorepo with three deployable workspaces:
 | `apps/api` | Hono HTTP API (default port `3001`) |
 | `services/worker` | BullMQ consumer that executes code in Docker sandboxes |
 | `packages/db` | Prisma schema, generated client and seed script |
+| `packages/execution-contracts` | Shared execution limits and ephemeral run-state contract |
 
 PostgreSQL stores users, challenges and submissions. Redis backs the BullMQ
 queue, rate limiting and the ephemeral "Run Code" state. User code never runs
@@ -138,6 +139,25 @@ Environment variables (`apps/web/.env.example`):
 
 `pnpm dev` starts the web app on `:3000`, the API on `:3001` and the worker.
 
+## Languages
+
+| Language | Image |
+|----------|-------|
+| Python | `python:3.11-slim` |
+| JavaScript | `node:18-alpine` |
+| TypeScript | `syntaxia/typescript-runner` (local image with `tsx`) |
+| C++ | `gcc:11` |
+| Java | `eclipse-temurin:21-jdk` |
+
+TypeScript uses a local image so the sandbox can stay offline. Build it once:
+
+```bash
+docker build -f docker/typescript.Dockerfile -t syntaxia/typescript-runner docker/
+```
+
+`tsx` transpiles without type-checking: syntax errors surface as runtime
+failures, while type errors are not rejected before execution.
+
 ## Execution limits
 
 Limits are resolved as **challenge override > language default > global
@@ -150,6 +170,9 @@ default**, then clamped to safe ranges:
 | Output | 1 MB per stream | 1 KB–10 MB |
 
 Language defaults can differ (for example Java uses 512 MB for the JVM).
+
+The contract lives in `packages/execution-contracts` and is shared by the API
+and the worker, so both resolve limits identically.
 
 ## Sandbox isolation
 
@@ -166,6 +189,25 @@ Each run gets a dedicated container with:
 
 Source files and stdin are written through tar archives (`putArchive`), so user
 code never reaches a shell as an argument.
+
+### Adversarial verification
+
+The worker suite runs the real sandbox for output flooding, timeouts, host
+filesystem access and network isolation. A manual runner covers the riskier
+cases (fork bomb, memory exhaustion, privilege escalation and compile-time
+abuse):
+
+```bash
+ALLOW_ADVERSARIAL_SANDBOX=1 pnpm --filter @syntaxia/worker test:adversarial
+# Optional: CPP_IMAGE=<local g++ image> (defaults to gcc:11; C++ cases skip if missing)
+```
+
+Observed results: fork bomb → `TIME_LIMIT_EXCEEDED` after hitting `PidsLimit`;
+memory exhaustion → OOM kill (exit 137) → `MEMORY_LIMIT_EXCEEDED`; `setuid(0)` →
+`PermissionError`; a host-only file → `FileNotFoundError`; TCP and DNS →
+unreachable; a host-only `#include` → compilation error; an expensive but valid
+compile → cut at the 10-second compile timeout. The container is always stopped
+and removed, and the host stays stable.
 
 ## API overview
 
@@ -211,6 +253,9 @@ Rate limiting uses Redis and returns `429` with `Retry-After` headers:
 | `Submission` | Persisted code submission and final status |
 | `Execution` | 1:1 with a submission: counters and per-test JSON results |
 
+The schema is versioned with Prisma migrations; see "Database scripts" for the
+local, CI and production flow.
+
 ## Operations
 
 ### Environment
@@ -229,7 +274,7 @@ over `.env`, so production deployments can ignore the file.
 
 ```bash
 pnpm dev:infra      # PostgreSQL :5433 + Redis :6379
-pnpm db:push        # sync schema (development)
+pnpm db:migrate:deploy  # apply migrations
 pnpm db:seed        # languages + challenges (idempotent)
 pnpm dev            # API + worker in watch mode
 ```
@@ -237,16 +282,34 @@ pnpm dev            # API + worker in watch mode
 ### Database scripts
 
 The `packages/db` scripts load the repository root `.env` themselves, so they
-work from a clean clone without a per-package env file or symlink. Production
-should switch from `db push` to versioned Prisma migrations before release.
+work from a clean clone without a per-package env file or symlink. The schema is
+managed with versioned Prisma migrations under `packages/db/prisma/migrations`:
+
+```bash
+pnpm db:migrate:deploy   # apply pending migrations (CI, fresh clones, production)
+pnpm db:migrate          # create a migration during development (prisma migrate dev)
+pnpm db:migrate:status   # show applied and pending migrations
+pnpm db:baseline         # mark the initial migration as applied on a legacy db-push DB
+pnpm db:seed             # languages + challenges (idempotent)
+```
+
+`pnpm db:push` remains available only for throwaway local databases; do not use
+it on shared or production environments because it bypasses the migration
+history.
+
+Prisma does not generate down migrations. Roll back by restoring a backup or by
+shipping a forward fix; for destructive changes use an expand/contract sequence
+(add the new column/table, backfill, switch the code, then drop in a later
+migration).
 
 ### Refresh-token cleanup
 
-Expired rows are safe to delete. `cleanupRefreshTokens()` in
-`apps/api/src/lib/refreshToken.ts` removes rows whose `expiresAt` is in the
-past, but it is not scheduled yet; run it from a cron/systemd timer or a future
-maintenance job. Revoked-but-unexpired rows are intentionally kept so replaying
-an old token can still be detected.
+Expired rows are safe to delete. The worker schedules a BullMQ maintenance job
+every 24 hours (configurable with `REFRESH_TOKEN_CLEANUP_INTERVAL_MS`, minimum
+60 s) and runs it once on startup. It deletes only rows whose `expiresAt` is in
+the past. Revoked-but-unexpired rows are intentionally kept so replaying an old
+token can still be detected. The shared implementation lives in `packages/db`
+and the API re-exports it as `cleanupRefreshTokens()`.
 
 ### Scaling
 
