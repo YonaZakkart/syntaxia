@@ -155,6 +155,8 @@ docs/              Public documentation
 - `JWT_SECRET` is required; the API fails fast if it is missing.
 - Access tokens last 15 minutes; refresh tokens last 7 days and rotate on every
   use. Reuse revokes all sessions for that user.
+- The worker removes expired refresh tokens every 24 hours (configurable); rows
+  revoked before expiry are kept for replay detection.
 - User code runs in disposable containers with no network, a non-root user,
   dropped capabilities and time/memory/output limits.
 - The sandbox is verified against fork bombs, memory exhaustion, host

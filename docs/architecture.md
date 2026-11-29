@@ -280,11 +280,12 @@ should switch from `db push` to versioned Prisma migrations before release.
 
 ### Refresh-token cleanup
 
-Expired rows are safe to delete. `cleanupRefreshTokens()` in
-`apps/api/src/lib/refreshToken.ts` removes rows whose `expiresAt` is in the
-past, but it is not scheduled yet; run it from a cron/systemd timer or a future
-maintenance job. Revoked-but-unexpired rows are intentionally kept so replaying
-an old token can still be detected.
+Expired rows are safe to delete. The worker schedules a BullMQ maintenance job
+every 24 hours (configurable with `REFRESH_TOKEN_CLEANUP_INTERVAL_MS`, minimum
+60 s) and runs it once on startup. It deletes only rows whose `expiresAt` is in
+the past. Revoked-but-unexpired rows are intentionally kept so replaying an old
+token can still be detected. The shared implementation lives in `packages/db`
+and the API re-exports it as `cleanupRefreshTokens()`.
 
 ### Scaling
 
