@@ -253,6 +253,9 @@ Rate limiting uses Redis and returns `429` with `Retry-After` headers:
 | `Submission` | Persisted code submission and final status |
 | `Execution` | 1:1 with a submission: counters and per-test JSON results |
 
+The schema is versioned with Prisma migrations; see "Database scripts" for the
+local, CI and production flow.
+
 ## Operations
 
 ### Environment
@@ -271,7 +274,7 @@ over `.env`, so production deployments can ignore the file.
 
 ```bash
 pnpm dev:infra      # PostgreSQL :5433 + Redis :6379
-pnpm db:push        # sync schema (development)
+pnpm db:migrate:deploy  # apply migrations
 pnpm db:seed        # languages + challenges (idempotent)
 pnpm dev            # API + worker in watch mode
 ```
@@ -279,8 +282,25 @@ pnpm dev            # API + worker in watch mode
 ### Database scripts
 
 The `packages/db` scripts load the repository root `.env` themselves, so they
-work from a clean clone without a per-package env file or symlink. Production
-should switch from `db push` to versioned Prisma migrations before release.
+work from a clean clone without a per-package env file or symlink. The schema is
+managed with versioned Prisma migrations under `packages/db/prisma/migrations`:
+
+```bash
+pnpm db:migrate:deploy   # apply pending migrations (CI, fresh clones, production)
+pnpm db:migrate          # create a migration during development (prisma migrate dev)
+pnpm db:migrate:status   # show applied and pending migrations
+pnpm db:baseline         # mark the initial migration as applied on a legacy db-push DB
+pnpm db:seed             # languages + challenges (idempotent)
+```
+
+`pnpm db:push` remains available only for throwaway local databases; do not use
+it on shared or production environments because it bypasses the migration
+history.
+
+Prisma does not generate down migrations. Roll back by restoring a backup or by
+shipping a forward fix; for destructive changes use an expand/contract sequence
+(add the new column/table, backfill, switch the code, then drop in a later
+migration).
 
 ### Refresh-token cleanup
 
