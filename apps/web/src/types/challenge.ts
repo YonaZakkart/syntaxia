@@ -77,8 +77,8 @@ export type ExecutionRunResult = {
   testsTotal: number;
   totalDurationMs: number;
   testResults: ExecutionRunTestResult[];
-  failedTestCaseId?: string;
-  errorMessage?: string;
+  failedTestCaseId?: string | null;
+  errorMessage?: string | null;
 };
 
 export type ExecutionRunState = {
