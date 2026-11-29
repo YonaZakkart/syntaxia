@@ -1,6 +1,7 @@
 import { PassThrough } from 'node:stream';
 import Docker from 'dockerode';
 import tar from 'tar-stream';
+import { logger } from './observability';
 
 const docker = new Docker();
 
@@ -113,7 +114,10 @@ const LOCAL_IMAGE_BUILD_HINTS: Record<string, string> = {
     'docker build -f docker/typescript.Dockerfile -t syntaxia/typescript-runner docker/',
 };
 
-async function ensureImageExists(imageName: string): Promise<void> {
+async function ensureImageExists(
+  imageName: string,
+  traceId?: string
+): Promise<void> {
   try {
     await docker.getImage(imageName).inspect();
   } catch (error) {
@@ -129,7 +133,7 @@ async function ensureImageExists(imageName: string): Promise<void> {
       );
     }
 
-    console.log(`[sandbox] Pulling image ${imageName}...`);
+    logger.info('sandbox_image_pull', { traceId, image: imageName });
     const stream = await docker.pull(imageName);
     await new Promise<void>((resolve, reject) => {
       docker.modem.followProgress(stream, (err: Error | null) => {
@@ -137,7 +141,7 @@ async function ensureImageExists(imageName: string): Promise<void> {
         else resolve();
       });
     });
-    console.log(`[sandbox] Image ${imageName} ready`);
+    logger.info('sandbox_image_ready', { traceId, image: imageName });
   }
 }
 
@@ -209,6 +213,8 @@ export interface SandboxRunOptions {
   memoryLimitBytes?: number;
   /** Maximum bytes captured per output stream. */
   outputLimitBytes?: number;
+  /** Correlation id for structured logs. */
+  traceId?: string;
 }
 
 export async function executeInSandbox(
@@ -223,6 +229,7 @@ export async function executeInSandbox(
     stdinInput,
     memoryLimitBytes = MEMORY_LIMIT_BYTES,
     outputLimitBytes = MAX_OUTPUT_BYTES,
+    traceId,
   } = options;
 
   let container: Docker.Container | null = null;
@@ -230,7 +237,7 @@ export async function executeInSandbox(
   try {
     const config = getLanguageConfig(languageName);
 
-    await ensureImageExists(dockerImage);
+    await ensureImageExists(dockerImage, traceId);
 
     container = await docker.createContainer({
       Image: dockerImage,

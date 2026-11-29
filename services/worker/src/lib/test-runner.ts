@@ -21,6 +21,7 @@ interface TestRunnerInput {
   language: { name: string; dockerImage: string };
   testCases: TestCase[];
   limits?: ExecutionLimits;
+  traceId?: string;
 }
 
 export interface TestResult {
@@ -66,6 +67,7 @@ export async function runTests(
     language,
     testCases,
     limits = GLOBAL_DEFAULT_LIMITS,
+    traceId,
   }: TestRunnerInput,
   execute: SandboxExecutor = executeInSandbox
 ): Promise<TestRunnerResult> {
@@ -117,6 +119,7 @@ export async function runTests(
         stdinInput: testCase.input,
         memoryLimitBytes: limits.memoryLimitMb * 1024 * 1024,
         outputLimitBytes: limits.outputLimitBytes,
+        traceId,
       });
 
       const testDuration = Date.now() - testStartTime;
