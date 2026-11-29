@@ -1,0 +1,17 @@
+{
+  "name": "@syntaxia/execution-contracts",
+  "version": "0.7.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --import tsx --test src/limits.test.ts src/run-store.test.ts",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.5.0"
+  }
+}
