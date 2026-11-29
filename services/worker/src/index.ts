@@ -305,7 +305,11 @@ async function scheduleRefreshTokenCleanup() {
   await maintenanceQueue.upsertJobScheduler(
     REFRESH_TOKEN_CLEANUP_SCHEDULER_ID,
     { every: intervalMs },
-    { name: REFRESH_TOKEN_CLEANUP_JOB, data: {} }
+    {
+      name: REFRESH_TOKEN_CLEANUP_JOB,
+      data: {},
+      opts: { removeOnComplete: true, removeOnFail: 100 },
+    }
   );
 
   console.log(
