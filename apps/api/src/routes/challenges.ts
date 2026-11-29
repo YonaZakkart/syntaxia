@@ -1,7 +1,7 @@
 import { prisma } from '@syntaxia/db';
+import { resolveExecutionLimits } from '@syntaxia/execution-contracts';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { resolveExecutionLimits } from '../lib/limits';
 import { challengeRateLimit } from '../middleware/rateLimit';
 
 const app = new Hono();
