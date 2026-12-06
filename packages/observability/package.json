@@ -6,7 +6,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "test": "node --import tsx --test src/logger.test.ts src/metrics.test.ts src/trace.test.ts",
+    "test": "node --import tsx --test src/logger.test.ts src/metrics.test.ts src/metrics-auth.test.ts src/trace.test.ts",
     "clean": "rm -rf dist"
   },
   "devDependencies": {
