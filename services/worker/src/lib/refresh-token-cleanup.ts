@@ -1,4 +1,5 @@
 import { cleanupExpiredRefreshTokens } from '@syntaxia/db';
+import { logger } from './observability';
 
 export const REFRESH_TOKEN_CLEANUP_JOB = 'cleanup-refresh-tokens';
 export const REFRESH_TOKEN_CLEANUP_SCHEDULER_ID = 'refresh-token-cleanup';
@@ -20,6 +21,6 @@ export async function runRefreshTokenCleanup(
   cleanup: () => Promise<number> = cleanupExpiredRefreshTokens
 ): Promise<number> {
   const deleted = await cleanup();
-  console.log(`[maintenance] Removed ${deleted} expired refresh token(s)`);
+  logger.info('refresh_token_cleanup', { deleted });
   return deleted;
 }

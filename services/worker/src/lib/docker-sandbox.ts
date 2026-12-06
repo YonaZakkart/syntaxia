@@ -1,6 +1,6 @@
 import { PassThrough } from 'node:stream';
 import Docker from 'dockerode';
-import tar from 'tar-stream';
+import { logger } from './observability';
 
 const docker = new Docker();
 
@@ -82,30 +82,38 @@ export function getLanguageConfig(languageName: string): LanguageConfig {
 }
 
 /**
- * Build a tar archive in memory containing a single file.
- * Using putArchive avoids shell interpolation entirely, so user code
- * can never break out of the file write (no heredoc delimiter injection).
+ * Write a file into the sandbox.
+ *
+ * The content travels over the exec stdin, so it never passes through a
+ * shell and cannot break out of the write. `putArchive` is not usable here:
+ * it extracts into the container rootfs, which is hidden by the /tmp tmpfs.
  */
-function buildTarBuffer(fileName: string, content: string): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const pack = tar.pack();
-    pack.entry({ name: fileName }, content);
-    pack.finalize();
-
-    const chunks: Buffer[] = [];
-    pack.on('data', (chunk) => chunks.push(chunk as Buffer));
-    pack.on('end', () => resolve(Buffer.concat(chunks)));
-    pack.on('error', reject);
-  });
-}
-
 async function writeFileToContainer(
   container: Docker.Container,
   fileName: string,
   content: string
 ): Promise<void> {
-  const tarBuffer = await buildTarBuffer(fileName, content);
-  await container.putArchive(tarBuffer, { path: '/tmp' });
+  // `fileName` comes from the fixed LANGUAGE_CONFIGS table, never user input.
+  const exec = await container.exec({
+    Cmd: ['sh', '-c', `cat > /tmp/${fileName}`],
+    AttachStdin: true,
+    AttachStdout: false,
+    AttachStderr: true,
+  });
+
+  const stream = await exec.start({ hijack: true, stdin: true });
+
+  await new Promise<void>((resolve, reject) => {
+    stream.on('error', reject);
+    stream.on('end', resolve);
+    stream.on('close', resolve);
+    stream.end(content);
+  });
+
+  const inspect = await exec.inspect();
+  if (inspect.ExitCode !== 0) {
+    throw new Error(`Failed to write ${fileName} into the sandbox`);
+  }
 }
 
 const LOCAL_IMAGE_BUILD_HINTS: Record<string, string> = {
@@ -113,7 +121,16 @@ const LOCAL_IMAGE_BUILD_HINTS: Record<string, string> = {
     'docker build -f docker/typescript.Dockerfile -t syntaxia/typescript-runner docker/',
 };
 
-async function ensureImageExists(imageName: string): Promise<void> {
+// An inspect round-trip per test case is pure overhead: an image that was
+// present a moment ago is still present. Only a successful check is cached.
+const verifiedImages = new Set<string>();
+
+async function ensureImageExists(
+  imageName: string,
+  traceId?: string
+): Promise<void> {
+  if (verifiedImages.has(imageName)) return;
+
   try {
     await docker.getImage(imageName).inspect();
   } catch (error) {
@@ -129,7 +146,7 @@ async function ensureImageExists(imageName: string): Promise<void> {
       );
     }
 
-    console.log(`[sandbox] Pulling image ${imageName}...`);
+    logger.info('sandbox_image_pull', { traceId, image: imageName });
     const stream = await docker.pull(imageName);
     await new Promise<void>((resolve, reject) => {
       docker.modem.followProgress(stream, (err: Error | null) => {
@@ -137,8 +154,34 @@ async function ensureImageExists(imageName: string): Promise<void> {
         else resolve();
       });
     });
-    console.log(`[sandbox] Image ${imageName} ready`);
+    logger.info('sandbox_image_ready', { traceId, image: imageName });
   }
+
+  verifiedImages.add(imageName);
+}
+
+/**
+ * Pre-pull every configured language image so the first submission of each
+ * language does not pay the pull. Failures are logged and never crash the
+ * worker (a missing local image is a deployment mistake, not a fatal error).
+ */
+export async function warmUpSandboxImages(
+  imageNames: string[],
+  traceId?: string
+): Promise<void> {
+  await Promise.allSettled(
+    [...new Set(imageNames)].map(async (imageName) => {
+      try {
+        await ensureImageExists(imageName, traceId);
+      } catch (error) {
+        logger.warn('sandbox_image_warmup_failed', {
+          traceId,
+          image: imageName,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })
+  );
 }
 
 async function demuxStream(
@@ -209,6 +252,8 @@ export interface SandboxRunOptions {
   memoryLimitBytes?: number;
   /** Maximum bytes captured per output stream. */
   outputLimitBytes?: number;
+  /** Correlation id for structured logs. */
+  traceId?: string;
 }
 
 export async function executeInSandbox(
@@ -223,6 +268,7 @@ export async function executeInSandbox(
     stdinInput,
     memoryLimitBytes = MEMORY_LIMIT_BYTES,
     outputLimitBytes = MAX_OUTPUT_BYTES,
+    traceId,
   } = options;
 
   let container: Docker.Container | null = null;
@@ -230,7 +276,7 @@ export async function executeInSandbox(
   try {
     const config = getLanguageConfig(languageName);
 
-    await ensureImageExists(dockerImage);
+    await ensureImageExists(dockerImage, traceId);
 
     container = await docker.createContainer({
       Image: dockerImage,
@@ -245,6 +291,13 @@ export async function executeInSandbox(
         CapDrop: ['ALL'],
         SecurityOpt: ['no-new-privileges'],
         AutoRemove: false,
+        // Cap disk writes: the world-writable paths live in RAM and are
+        // size-limited, so a program cannot fill the host disk.
+        // `exec` is required for compiled languages (C++/Java binaries).
+        Tmpfs: {
+          '/tmp': 'rw,exec,size=64m,mode=1777',
+          '/var/tmp': 'rw,exec,size=16m,mode=1777',
+        },
       },
     });
 

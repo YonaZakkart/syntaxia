@@ -9,6 +9,7 @@ Syntaxia is a pnpm monorepo with three deployable workspaces:
 | `services/worker` | BullMQ consumer that executes code in Docker sandboxes |
 | `packages/db` | Prisma schema, generated client and seed script |
 | `packages/execution-contracts` | Shared execution limits and ephemeral run-state contract |
+| `packages/observability` | JSON logger, trace ids and in-memory Prometheus metrics |
 
 PostgreSQL stores users, challenges and submissions. Redis backs the BullMQ
 queue, rate limiting and the ephemeral "Run Code" state. User code never runs
@@ -66,11 +67,17 @@ test-case payloads are redacted for non-admin users.
 ### 3. Authentication
 
 - Access token: JWT HS256, 15 minutes, sent as `Authorization: Bearer <token>`.
-- Refresh token: 7 days, opaque JWT stored as a bcrypt hash, delivered in an
-  HttpOnly `SameSite=Strict` cookie scoped to `/api/auth/refresh`.
+- Refresh token: 7 days, opaque JWT stored as an indexed SHA-256 hash,
+  delivered in an HttpOnly `SameSite=Strict` cookie scoped to
+  `/api/auth/refresh`.
 - Every refresh rotates the token and revokes the stored row. Reusing a revoked
   token revokes all sessions for that user.
-- `JWT_SECRET` is mandatory. The API fails fast at startup if it is missing.
+- Token types are enforced: a refresh token is rejected when sent as a bearer
+  access token.
+- `JWT_SECRET` is mandatory. The API fails fast at startup if it is missing, and
+  refuses secrets shorter than 32 characters when `NODE_ENV=production`.
+- Login compares against a dummy bcrypt hash when the account does not exist, so
+  response time does not reveal registered emails.
 
 ## Frontend
 
@@ -174,6 +181,46 @@ Language defaults can differ (for example Java uses 512 MB for the JVM).
 The contract lives in `packages/execution-contracts` and is shared by the API
 and the worker, so both resolve limits identically.
 
+## Performance
+
+The `0.9.0` work measured the critical routes against a local PostgreSQL 16 +
+Redis 7 stack with 5,000 submissions and real HTTP requests (24–200 samples per
+route). The accepted budget is p95 and excludes the sandbox execution itself:
+
+| Route | Budget (p95) | Measured (p95) |
+|-------|--------------|----------------|
+| `POST /api/auth/login` | 250 ms | 66 ms |
+| `POST /api/auth/refresh` | 100 ms | 17 ms |
+| `GET /api/challenges` | 100 ms | 8 ms |
+| `GET /api/submissions` (limit 20) | 150 ms | 11 ms |
+| `GET /api/submissions?status=…` | 150 ms | 11 ms |
+| `GET /api/submissions/:id` | 150 ms | 8 ms |
+| `POST /api/submissions` | 200 ms | 12 ms |
+| `POST /api/executions` | 200 ms | 13 ms |
+
+Changes backed by those measurements:
+
+- Indexes on `Submission(userId, createdAt)`, `(userId, status, createdAt)` and
+  `(userId, challengeId, createdAt)`, plus `TestCase(challengeId)`. The history
+  query went from a sequential scan + sort (15.5 ms in `EXPLAIN ANALYZE`) to an
+  index scan (0.2 ms).
+- Refresh tokens are looked up by an indexed SHA-256 hash instead of scanning
+  every token with bcrypt. This is also a correctness fix: bcrypt only reads the
+  first 72 bytes, which are identical across a user's refresh tokens, so the old
+  comparison matched the wrong row and broke replay detection.
+- The worker caches successful image checks (`docker inspect` ≈ 32 ms each) and
+  can pre-pull images at startup with `SANDBOX_WARMUP`.
+- `WORKER_CONCURRENCY` (default 1, max 16) controls how many jobs one worker
+  processes in parallel; scale horizontally by adding worker processes.
+- Run Code jobs use BullMQ priority 1 and grading priority 2, so interactive
+  runs go first.
+
+Deliberately not changed: the challenge list and the submission history are fast
+enough without a Redis cache, and reusing one container across test cases was
+rejected because it would leak state between tests (it needs an ADR and
+adversarial coverage). The submission count is O(n) per page; at large volumes,
+switch to keyset pagination or cached counters.
+
 ## Sandbox isolation
 
 Each run gets a dedicated container with:
@@ -183,19 +230,22 @@ Each run gets a dedicated container with:
 - all capabilities dropped and `no-new-privileges`
 - 1 CPU and `PidsLimit: 64`
 - `MemorySwap` equal to the memory limit (no swap headroom)
+- `/tmp` (64 MB) and `/var/tmp` (16 MB) mounted as tmpfs, so the world-writable
+  paths cannot fill the host disk
 - a 10-second compilation timeout and a configurable run timeout
 - output capped per stream; exceeding the cap fails the test
 - manual `stop` + `remove` in a `finally` block
 
-Source files and stdin are written through tar archives (`putArchive`), so user
-code never reaches a shell as an argument.
+Source files and stdin are written through the exec stdin (`cat > /tmp/file`),
+so user code never reaches a shell as an argument. `putArchive` is not used
+because it extracts into the container rootfs, which the `/tmp` tmpfs hides.
 
 ### Adversarial verification
 
 The worker suite runs the real sandbox for output flooding, timeouts, host
-filesystem access and network isolation. A manual runner covers the riskier
-cases (fork bomb, memory exhaustion, privilege escalation and compile-time
-abuse):
+filesystem access, network isolation, `setuid(0)`, the `/tmp` size cap and a
+fork bomb. A manual runner covers the riskier cases (memory exhaustion,
+privilege escalation and compile-time abuse):
 
 ```bash
 ALLOW_ADVERSARIAL_SANDBOX=1 pnpm --filter @syntaxia/worker test:adversarial
@@ -208,6 +258,37 @@ memory exhaustion → OOM kill (exit 137) → `MEMORY_LIMIT_EXCEEDED`; `setuid(0
 unreachable; a host-only `#include` → compilation error; an expensive but valid
 compile → cut at the 10-second compile timeout. The container is always stopped
 and removed, and the host stays stable.
+
+## Observability
+
+Logs are JSON on stdout/stderr with `time`, `level`, `service`, `msg` and
+context fields. The API accepts or generates `x-trace-id`, returns it in the
+response and includes it in queued jobs; the worker logs the same id for the
+job, test runner and sandbox.
+
+```json
+{"time":"...","level":"info","service":"api","traceId":"...","method":"POST","path":"/api/submissions","status":201,"durationMs":20,"msg":"request"}
+```
+
+Metrics use Prometheus text format:
+
+- API `GET /metrics`: HTTP requests and duration, submissions/runs created, API
+  and client errors, queue gauges.
+- Worker `GET /metrics` on `WORKER_METRICS_PORT` (default `9464`): jobs
+  processed/duration/wait, sandbox duration, worker errors, queue gauges.
+- Worker `GET /health`.
+
+Client errors are reported to `POST /api/telemetry/errors` and logged with the
+client message and stack. Logs never include user code, tokens or cookies.
+
+Suggested alert thresholds for the production runbook: queue waiting > 100 for
+5 minutes, job wait p95 > 30 s, API 5xx rate > 5%, worker job failures > 1%
+over 15 minutes.
+
+Metrics are per process and reset on restart; scrape them from Prometheus or an
+equivalent system. Set `METRICS_TOKEN` so both metrics endpoints require
+`Authorization: Bearer <token>`; without it they stay open for local
+development.
 
 ## API overview
 
@@ -225,6 +306,8 @@ and removed, and the host stays stable.
 | `GET` | `/api/submissions/:id` | Bearer | Submission detail + test results |
 | `POST` | `/api/executions` | Bearer | Run code against public tests |
 | `GET` | `/api/executions/:runId` | Bearer | Poll an ephemeral run |
+| `GET` | `/metrics` | Token | Prometheus metrics (`METRICS_TOKEN`) |
+| `POST` | `/api/telemetry/errors` | No | Client error report (20 / min) |
 
 All responses use `{ success: true, data }` or
 `{ success: false, error, details? }`.
@@ -240,6 +323,7 @@ Rate limiting uses Redis and returns `429` with `Retry-After` headers:
 | Submit (`POST /api/submissions`) | 30 / min |
 | History / detail (`GET /api/submissions*`) | Global bucket (100 / min) |
 | Run Code | 30 / min per user (shared bucket with submissions) |
+| Client errors | 20 / min per IP |
 
 ## Data model
 
@@ -258,6 +342,9 @@ local, CI and production flow.
 
 ## Operations
 
+Deployment, environment variables, health checks, scaling, backups, rollback and
+incident playbooks live in [runbook.md](runbook.md).
+
 ### Environment
 
 Copy `.env.example` to `.env` and set at least `DATABASE_URL`, `REDIS_URL` and
@@ -267,8 +354,11 @@ Copy `.env.example` to `.env` and set at least `DATABASE_URL`, `REDIS_URL` and
 openssl rand -base64 64
 ```
 
-`PORT` is optional (default `3001`). Injected environment variables always win
-over `.env`, so production deployments can ignore the file.
+`PORT` is optional (default `3001`). `LOG_LEVEL` (default `info`) and
+`WORKER_METRICS_PORT` (default `9464`) are optional. `METRICS_TOKEN` protects
+both metrics endpoints and `CORS_ORIGIN` (comma-separated) restricts browser
+origins; set both in staging and production. Injected environment variables
+always win over `.env`, so production deployments can ignore the file.
 
 ### Local infrastructure
 
@@ -322,9 +412,15 @@ sandboxes (each uses at most the configured CPU and memory limits).
 
 - Never execute user code outside the sandbox.
 - Keep `JWT_SECRET` out of source control; rotate it to invalidate all sessions.
+- Set `METRICS_TOKEN` and `CORS_ORIGIN` in production; both are optional in
+  local development.
 - Use a shared Redis instance in production so rate limits span API replicas.
 - Put the API behind TLS; the refresh cookie becomes `Secure` when
   `NODE_ENV=production`.
-- The sandbox blocks network access but is not a complete adversarial hardening
-  boundary yet; see the security roadmap before exposing execution to untrusted
-  internet traffic at scale.
+- The API sends security headers (`nosniff`, `SAMEORIGIN`, HSTS, referrer and
+  permissions policies) and caps request bodies at 1 MB; code payloads are
+  capped at 100 KB.
+- The sandbox blocks network access and caps disk writes, but it is not a
+  complete adversarial hardening boundary yet; see `docs/security.md` and the
+  security roadmap before exposing execution to untrusted internet traffic at
+  scale.

@@ -7,8 +7,10 @@ import {
   readRunState,
   saveRunState,
 } from '@syntaxia/execution-contracts';
+import { serializeError } from '@syntaxia/observability';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { logger, runsCreated } from '../lib/observability';
 import { connection, executionQueue } from '../lib/queue';
 import { authMiddleware } from '../middleware/auth';
 import { submissionRateLimit } from '../middleware/rateLimit';
@@ -29,7 +31,10 @@ const idSchema = z
 const runSchema = z.object({
   challengeId: idSchema,
   languageId: idSchema,
-  code: z.string().min(1, 'Code cannot be empty'),
+  code: z
+    .string()
+    .min(1, 'Code cannot be empty')
+    .max(100_000, 'Code is too long'),
 });
 
 const runIdSchema = z.string().uuid('Invalid run id');
@@ -55,6 +60,7 @@ function toPublicRunState(state: ExecutionRunState) {
  */
 app.post('/', authMiddleware, submissionRateLimit, async (c) => {
   const user = c.get('user');
+  const traceId = c.get('traceId');
 
   try {
     const body = await c.req.json();
@@ -109,6 +115,14 @@ app.post('/', authMiddleware, submissionRateLimit, async (c) => {
 
     await saveRunState(connection, state);
 
+    logger.info('run_created', {
+      traceId,
+      runId,
+      challengeId: validated.challengeId,
+      languageId: validated.languageId,
+    });
+    runsCreated.inc();
+
     try {
       await executionQueue.add(
         'run-code',
@@ -118,13 +132,22 @@ app.post('/', authMiddleware, submissionRateLimit, async (c) => {
           challengeId: validated.challengeId,
           languageId: validated.languageId,
           code: validated.code,
+          traceId,
         },
-        { jobId: runId }
+        { jobId: runId, priority: 1 }
       );
     } catch (error) {
-      console.error('Error queueing run-code job:', error);
+      logger.error('run_enqueue_failed', {
+        traceId,
+        runId,
+        error: serializeError(error),
+      });
       await deleteRunState(connection, runId).catch((deleteError) => {
-        console.error('Error deleting run state:', deleteError);
+        logger.error('run_state_delete_failed', {
+          traceId,
+          runId,
+          error: serializeError(deleteError),
+        });
       });
 
       return c.json(
@@ -154,7 +177,10 @@ app.post('/', authMiddleware, submissionRateLimit, async (c) => {
         400
       );
     }
-    console.error('Error creating execution run:', error);
+    logger.error('run_create_failed', {
+      traceId,
+      error: serializeError(error),
+    });
     return c.json({ success: false, error: 'Internal Server Error' }, 500);
   }
 });
@@ -187,7 +213,10 @@ app.get('/:runId', authMiddleware, async (c) => {
 
     return c.json({ success: true, data: toPublicRunState(state) });
   } catch (error) {
-    console.error('Error reading execution run:', error);
+    logger.error('run_read_failed', {
+      traceId: c.get('traceId'),
+      error: serializeError(error),
+    });
     return c.json({ success: false, error: 'Internal Server Error' }, 500);
   }
 });

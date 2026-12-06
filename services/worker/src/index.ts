@@ -1,12 +1,26 @@
 import './lib/env';
+import type { Server } from 'node:http';
 import { type Prisma, prisma } from '@syntaxia/db';
 import {
   type ExecutionRunState,
   resolveExecutionLimits,
   saveRunState,
 } from '@syntaxia/execution-contracts';
+import { serializeError } from '@syntaxia/observability';
 import { type Job, Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
+import { warmUpSandboxImages } from './lib/docker-sandbox';
+import { startMetricsServer } from './lib/metrics-server';
+import {
+  jobDuration,
+  jobWait,
+  jobsProcessed,
+  logger,
+  queueJobs,
+  sandboxDuration,
+  traceIdFromJob,
+  workerErrors,
+} from './lib/observability';
 import {
   REFRESH_TOKEN_CLEANUP_JOB,
   REFRESH_TOKEN_CLEANUP_SCHEDULER_ID,
@@ -23,10 +37,46 @@ const connection = new IORedis(
 );
 
 connection.on('error', (error) => {
-  console.error('[worker] Redis connection error:', error.message);
+  logger.error('redis_error', { error: error.message });
 });
 
-console.log('Worker started, listening on queue "code-execution"...');
+function resolveWorkerConcurrency(value: string | undefined): number {
+  const parsed = Number(value ?? 1);
+  if (!Number.isInteger(parsed) || parsed < 1) return 1;
+  return Math.min(parsed, 16);
+}
+
+const workerConcurrency = resolveWorkerConcurrency(
+  process.env.WORKER_CONCURRENCY
+);
+
+logger.info('worker_started', {
+  queue: 'code-execution',
+  concurrency: workerConcurrency,
+});
+
+const executionQueue = new Queue('code-execution', { connection });
+const metricsPort = Number(process.env.WORKER_METRICS_PORT ?? 9464);
+let metricsServer: Server | null = null;
+
+if (Number.isInteger(metricsPort) && metricsPort > 0) {
+  metricsServer = startMetricsServer(
+    metricsPort,
+    async () => {
+      const counts = await executionQueue.getJobCounts(
+        'waiting',
+        'active',
+        'failed',
+        'delayed',
+        'completed'
+      );
+      for (const [state, value] of Object.entries(counts)) {
+        queueJobs.set(value, { state });
+      }
+    },
+    process.env.METRICS_TOKEN?.trim()
+  );
+}
 
 async function processSubmissionJob(job: Job) {
   const { submissionId } = job.data as { submissionId?: unknown };
@@ -35,7 +85,11 @@ async function processSubmissionJob(job: Job) {
     throw new Error('Invalid job payload: submissionId is required');
   }
 
-  console.log(`[Job ${job.id}] Processing submission: ${submissionId}`);
+  const traceId = traceIdFromJob(job);
+  const type = 'execute-code';
+  const startedAt = Date.now();
+  jobWait.observe(startedAt - job.timestamp, { type });
+  logger.info('job_started', { traceId, jobId: job.id, type, submissionId });
 
   try {
     // 1. Mark the submission as RUNNING
@@ -43,7 +97,7 @@ async function processSubmissionJob(job: Job) {
       where: { id: submissionId },
       data: { status: 'RUNNING' },
     });
-    console.log(`[Job ${job.id}] Status updated to RUNNING`);
+    logger.info('submission_running', { traceId, jobId: job.id, submissionId });
 
     // 2. Load the full context (submission + challenge + test cases + language)
     const submission = await prisma.submission.findUnique({
@@ -62,33 +116,48 @@ async function processSubmissionJob(job: Job) {
       throw new Error('Submission not found');
     }
 
-    console.log(
-      `[Job ${job.id}] Context loaded. Language: ${submission.language.name}, Test cases: ${submission.challenge.testCases.length}`
-    );
+    logger.info('job_context_loaded', {
+      traceId,
+      jobId: job.id,
+      submissionId,
+      language: submission.language.name,
+      testCases: submission.challenge.testCases.length,
+    });
 
     // 3. Execute the test runner with the resolved limits
     const limits = resolveExecutionLimits(
       submission.challenge,
       submission.language
     );
-    console.log(
-      `[Job ${job.id}] Limits: ${limits.timeLimitMs}ms, ${limits.memoryLimitMb}MB, ${limits.outputLimitBytes}B output`
-    );
-    console.log(`[Job ${job.id}] Running test runner...`);
+    logger.info('job_limits', {
+      traceId,
+      jobId: job.id,
+      submissionId,
+      ...limits,
+    });
+    logger.info('test_runner_started', {
+      traceId,
+      jobId: job.id,
+      submissionId,
+    });
 
     const testResult = await runTests({
       code: submission.code,
       language: submission.language,
       testCases: submission.challenge.testCases,
       limits,
+      traceId,
     });
 
-    console.log(`[Job ${job.id}] Test runner result:`, {
+    logger.info('test_runner_finished', {
+      traceId,
+      jobId: job.id,
+      submissionId,
       finalStatus: testResult.finalStatus,
       testsPassed: testResult.testsPassed,
       testsTotal: testResult.testsTotal,
       errorMessage: testResult.errorMessage,
-      totalDuration: `${testResult.totalDuration}ms`,
+      totalDurationMs: testResult.totalDuration,
     });
 
     // 4. Persist the final status and the detailed execution result
@@ -121,11 +190,27 @@ async function processSubmissionJob(job: Job) {
       }),
     ]);
 
-    console.log(
-      `[Job ${job.id}] Execution finished. Final status: ${testResult.finalStatus}`
-    );
+    jobsProcessed.inc({ type, status: testResult.finalStatus });
+    jobDuration.observe(Date.now() - startedAt, { type });
+    sandboxDuration.observe(testResult.totalDuration, { type });
+    logger.info('job_finished', {
+      traceId,
+      jobId: job.id,
+      submissionId,
+      status: testResult.finalStatus,
+      durationMs: Date.now() - startedAt,
+    });
   } catch (error) {
-    console.error(`[Job ${job.id}] Failed to process job:`, error);
+    workerErrors.inc({ type });
+    jobsProcessed.inc({ type, status: 'FAILED' });
+    jobDuration.observe(Date.now() - startedAt, { type });
+    logger.error('job_failed', {
+      traceId,
+      jobId: job.id,
+      submissionId,
+      type,
+      error: serializeError(error),
+    });
 
     // Do not let the cleanup update mask the original error.
     await prisma.submission
@@ -134,10 +219,12 @@ async function processSubmissionJob(job: Job) {
         data: { status: 'SYSTEM_ERROR' },
       })
       .catch((updateError) => {
-        console.error(
-          `[Job ${job.id}] Could not mark submission as SYSTEM_ERROR:`,
-          updateError
-        );
+        logger.error('submission_status_update_failed', {
+          traceId,
+          jobId: job.id,
+          submissionId,
+          error: serializeError(updateError),
+        });
       });
 
     throw error;
@@ -171,6 +258,10 @@ async function processRunCodeJob(job: Job) {
   const challengeId = requireJobString(data.challengeId, 'challengeId');
   const languageId = requireJobString(data.languageId, 'languageId');
   const code = requireJobString(data.code, 'code');
+  const traceId = traceIdFromJob(job);
+  const type = 'run-code';
+  const processingStartedAt = Date.now();
+  jobWait.observe(processingStartedAt - job.timestamp, { type });
 
   const startedAt = new Date().toISOString();
   const runningState: ExecutionRunState = {
@@ -184,7 +275,7 @@ async function processRunCodeJob(job: Job) {
   };
 
   await saveRunState(connection, runningState);
-  console.log(`[Job ${job.id}] Processing run-code: ${runId}`);
+  logger.info('run_started', { traceId, jobId: job.id, runId });
 
   try {
     const challenge = await prisma.challenge.findUnique({
@@ -205,15 +296,20 @@ async function processRunCodeJob(job: Job) {
     }
 
     const limits = resolveExecutionLimits(challenge, challenge.language);
-    console.log(
-      `[Job ${job.id}] Run limits: ${limits.timeLimitMs}ms, ${limits.memoryLimitMb}MB, ${limits.outputLimitBytes}B output (${challenge.testCases.length} public tests)`
-    );
+    logger.info('run_limits', {
+      traceId,
+      jobId: job.id,
+      runId,
+      ...limits,
+      publicTests: challenge.testCases.length,
+    });
 
     const testResult = await runTests({
       code,
       language: challenge.language,
       testCases: challenge.testCases,
       limits,
+      traceId,
     });
 
     await saveRunState(connection, {
@@ -231,11 +327,28 @@ async function processRunCodeJob(job: Job) {
       },
     });
 
-    console.log(
-      `[Job ${job.id}] Run-code finished: ${testResult.finalStatus} (${testResult.testsPassed}/${testResult.testsTotal})`
-    );
+    jobsProcessed.inc({ type, status: testResult.finalStatus });
+    jobDuration.observe(Date.now() - processingStartedAt, { type });
+    sandboxDuration.observe(testResult.totalDuration, { type });
+    logger.info('run_finished', {
+      traceId,
+      jobId: job.id,
+      runId,
+      status: testResult.finalStatus,
+      testsPassed: testResult.testsPassed,
+      testsTotal: testResult.testsTotal,
+      durationMs: Date.now() - processingStartedAt,
+    });
   } catch (error) {
-    console.error(`[Job ${job.id}] Failed to process run-code:`, error);
+    workerErrors.inc({ type });
+    jobsProcessed.inc({ type, status: 'FAILED' });
+    jobDuration.observe(Date.now() - processingStartedAt, { type });
+    logger.error('run_failed', {
+      traceId,
+      jobId: job.id,
+      runId,
+      error: serializeError(error),
+    });
 
     const errorMessage =
       error instanceof Error ? error.message : 'Unknown error';
@@ -254,10 +367,12 @@ async function processRunCodeJob(job: Job) {
         errorMessage,
       },
     }).catch((stateError) => {
-      console.error(
-        `[Job ${job.id}] Could not persist run-code failure state:`,
-        stateError
-      );
+      logger.error('run_state_persist_failed', {
+        traceId,
+        jobId: job.id,
+        runId,
+        error: serializeError(stateError),
+      });
     });
 
     throw error;
@@ -277,11 +392,14 @@ const worker = new Worker(
 
     throw new Error(`Unsupported job type: ${job.name}`);
   },
-  { connection }
+  { connection, concurrency: workerConcurrency }
 );
 
 worker.on('failed', (job, err) => {
-  console.error(`Job ${job?.id} failed:`, err.message);
+  logger.error('worker_job_failed', {
+    jobId: job?.id,
+    error: serializeError(err),
+  });
 });
 
 const maintenanceQueue = new Queue('maintenance', { connection });
@@ -299,7 +417,10 @@ const maintenanceWorker = new Worker(
 );
 
 maintenanceWorker.on('failed', (job, err) => {
-  console.error(`Maintenance job ${job?.id} failed:`, err.message);
+  logger.error('maintenance_job_failed', {
+    jobId: job?.id,
+    error: serializeError(err),
+  });
 });
 
 async function scheduleRefreshTokenCleanup() {
@@ -315,24 +436,45 @@ async function scheduleRefreshTokenCleanup() {
     }
   );
 
-  console.log(
-    `[maintenance] Refresh token cleanup scheduled every ${intervalMs} ms`
-  );
+  logger.info('maintenance_scheduled', { intervalMs });
 
   await runRefreshTokenCleanup().catch((error) => {
-    console.error('[maintenance] Initial refresh token cleanup failed:', error);
+    logger.error('maintenance_initial_cleanup_failed', {
+      error: serializeError(error),
+    });
   });
 }
 
 void scheduleRefreshTokenCleanup().catch((error) => {
-  console.error(
-    '[maintenance] Could not schedule refresh token cleanup:',
-    error
-  );
+  logger.error('maintenance_schedule_failed', { error: serializeError(error) });
 });
 
+// Pre-pull language images so the first submission of each language does not
+// pay for the pull. Enabled in production unless explicitly disabled.
+const warmupEnabled =
+  process.env.SANDBOX_WARMUP === '1' ||
+  (process.env.SANDBOX_WARMUP !== '0' && process.env.NODE_ENV === 'production');
+
+async function warmUpSandbox() {
+  const languages = await prisma.language.findMany({
+    select: { dockerImage: true },
+    distinct: ['dockerImage'],
+  });
+
+  logger.info('sandbox_warmup_started', { images: languages.length });
+  await warmUpSandboxImages(languages.map((language) => language.dockerImage));
+}
+
+if (warmupEnabled) {
+  void warmUpSandbox().catch((error) => {
+    logger.warn('sandbox_warmup_failed', { error: serializeError(error) });
+  });
+}
+
 async function shutdown(signal: NodeJS.Signals) {
-  console.log(`\nReceived ${signal}, shutting down worker...`);
+  logger.info('worker_shutdown', { signal });
+  metricsServer?.close();
+  await executionQueue.close();
   await maintenanceWorker.close();
   await maintenanceQueue.close();
   await worker.close();

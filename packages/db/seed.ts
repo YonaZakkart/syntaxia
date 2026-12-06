@@ -174,8 +174,8 @@ Hello, World!
 - Output must match exactly (including capitalization and punctuation)`,
     difficulty: 'EASY',
     languageName: 'JavaScript',
-    timeLimitMs: 1000,
-    memoryLimitMb: 64,
+    timeLimitMs: 2000,
+    memoryLimitMb: 128,
     outputLimitBytes: 1048576,
     starterCodeMap: {
       JavaScript: `// Your code here
@@ -204,8 +204,8 @@ Hello, World!
 - Output must match exactly (including capitalization and punctuation)`,
     difficulty: 'EASY',
     languageName: 'TypeScript',
-    timeLimitMs: 1000,
-    memoryLimitMb: 64,
+    timeLimitMs: 2000,
+    memoryLimitMb: 128,
     outputLimitBytes: 1048576,
     starterCodeMap: {
       TypeScript: `// Your code here

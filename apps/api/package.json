@@ -1,14 +1,15 @@
 {
   "name": "@syntaxia/api",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "JWT_SECRET=test-secret node --import tsx --test src/middleware/auth.test.ts"
+    "test": "JWT_SECRET=test-secret LOG_LEVEL=error node --import tsx --test src/middleware/auth.test.ts src/lib/observability.test.ts src/lib/refreshTokenHash.test.ts src/lib/refreshToken.test.ts"
   },
   "dependencies": {
+    "@syntaxia/observability": "workspace:*",
     "@syntaxia/execution-contracts": "workspace:*",
     "@hono/node-server": "^2.1.8",
     "@syntaxia/db": "workspace:*",

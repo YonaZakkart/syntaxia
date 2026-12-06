@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { Hono } from 'hono';
-import { signAccessToken } from '../lib/jwt';
+import { signAccessToken, signRefreshToken } from '../lib/jwt';
 import type { AppEnv } from '../types';
 import { authMiddleware } from './auth';
 
@@ -10,6 +11,11 @@ const token = signAccessToken({
   email: 'user@example.com',
   role: 'USER',
 });
+
+const refreshToken = signRefreshToken(
+  { userId: 'user-1', email: 'user@example.com', role: 'USER' },
+  randomUUID()
+);
 
 function createApp() {
   const app = new Hono<AppEnv>();
@@ -36,6 +42,19 @@ describe('authMiddleware', () => {
     });
 
     assert.equal(response.status, 401);
+  });
+
+  it('rejects refresh tokens used as access tokens', async () => {
+    const app = createApp();
+    app.get('/', (c) => c.json({ success: true }));
+
+    const response = await app.request('/', {
+      headers: { Authorization: `Bearer ${refreshToken}` },
+    });
+    const body = (await response.json()) as { code: string };
+
+    assert.equal(response.status, 401);
+    assert.equal(body.code, 'INVALID_TOKEN');
   });
 
   it('passes the decoded user to the route', async () => {

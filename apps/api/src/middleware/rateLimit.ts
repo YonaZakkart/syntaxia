@@ -94,3 +94,9 @@ export const challengeRateLimit = createRateLimiter({
   limit: 60,
   keyPrefix: 'challenges',
 });
+
+export const telemetryRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  limit: 20,
+  keyPrefix: 'telemetry',
+});

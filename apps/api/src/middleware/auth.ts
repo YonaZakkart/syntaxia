@@ -1,5 +1,5 @@
 import type { Context, Next } from 'hono';
-import { type JwtPayload, verifyAccessToken, verifyToken } from '../lib/jwt';
+import { type JwtPayload, verifyAccessToken } from '../lib/jwt';
 import type { AppEnv } from '../types';
 
 export async function authMiddleware(c: Context<AppEnv>, next: Next) {
@@ -20,7 +20,6 @@ export async function authMiddleware(c: Context<AppEnv>, next: Next) {
 
   let payload: JwtPayload;
   try {
-    // Verify as access token first
     payload = verifyAccessToken(token);
   } catch (error) {
     // Check if it's a token expiration error
@@ -34,19 +33,14 @@ export async function authMiddleware(c: Context<AppEnv>, next: Next) {
         401
       );
     }
-    // Fall back to legacy token verification for backward compatibility
-    try {
-      payload = verifyToken(token);
-    } catch {
-      return c.json(
-        {
-          success: false,
-          error: 'Unauthorized: Invalid token',
-          code: 'INVALID_TOKEN',
-        },
-        401
-      );
-    }
+    return c.json(
+      {
+        success: false,
+        error: 'Unauthorized: Invalid token',
+        code: 'INVALID_TOKEN',
+      },
+      401
+    );
   }
 
   c.set('user', payload);

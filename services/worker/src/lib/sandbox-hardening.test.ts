@@ -4,7 +4,11 @@ import { unlinkSync, writeFileSync } from 'node:fs';
 import { type TestContext, describe, it } from 'node:test';
 import type { TestCase } from '@syntaxia/db';
 import Docker from 'dockerode';
-import { LANGUAGE_CONFIGS, executeInSandbox } from './docker-sandbox';
+import {
+  LANGUAGE_CONFIGS,
+  executeInSandbox,
+  warmUpSandboxImages,
+} from './docker-sandbox';
 import { runTests } from './test-runner';
 
 const PYTHON_IMAGE = 'python:3.11-slim';
@@ -152,6 +156,97 @@ describe('sandbox hardening', () => {
       assert.match(result.stdout, /gaierror/);
       assert.doesNotMatch(result.stdout, /CONNECTED/);
       assert.doesNotMatch(result.stdout, /RESOLVED/);
+    });
+  });
+
+  it('cannot escalate privileges with setuid(0)', async (t) => {
+    await withDocker(t, async () => {
+      const result = await executeInSandbox(
+        [
+          'import os',
+          'try:',
+          '    os.setuid(0)',
+          "    print('ESCALATED')",
+          'except Exception as error:',
+          '    print(type(error).__name__)',
+        ].join('\n'),
+        'Python',
+        PYTHON_IMAGE,
+        {
+          timeoutMs: 3000,
+          memoryLimitBytes: MEMORY_LIMIT_BYTES,
+          outputLimitBytes: OUTPUT_LIMIT_BYTES,
+        }
+      );
+
+      assert.equal(result.exitCode, 0);
+      assert.match(result.stdout, /PermissionError/);
+      assert.doesNotMatch(result.stdout, /ESCALATED/);
+    });
+  });
+
+  it('caps the world-writable paths with small tmpfs mounts', async (t) => {
+    await withDocker(t, async () => {
+      const result = await executeInSandbox(
+        [
+          'import os',
+          'for path in ("/tmp", "/var/tmp"):',
+          '    stats = os.statvfs(path)',
+          '    print(path, stats.f_blocks * stats.f_frsize)',
+        ].join('\n'),
+        'Python',
+        PYTHON_IMAGE,
+        {
+          timeoutMs: 3000,
+          memoryLimitBytes: MEMORY_LIMIT_BYTES,
+          outputLimitBytes: OUTPUT_LIMIT_BYTES,
+        }
+      );
+
+      assert.equal(result.exitCode, 0);
+      for (const line of result.stdout.trim().split('\n')) {
+        const [, size] = line.split(' ');
+        const bytes = Number(size);
+        assert.ok(Number.isFinite(bytes), `unexpected output: ${line}`);
+        assert.ok(bytes <= 128 * 1024 * 1024, `unexpected size: ${line}`);
+      }
+    });
+  });
+
+  it('warms up images and tolerates missing local ones', async (t) => {
+    await withDocker(t, async () => {
+      await warmUpSandboxImages([
+        PYTHON_IMAGE,
+        'syntaxia/does-not-exist',
+        PYTHON_IMAGE,
+      ]);
+    });
+  });
+
+  it('is contained by PidsLimit under a fork bomb', async (t) => {
+    await withDocker(t, async () => {
+      const result = await executeInSandbox(
+        [
+          'import os, time',
+          'while True:',
+          '    try:',
+          '        pid = os.fork()',
+          '        if pid == 0:',
+          '            time.sleep(60)',
+          '            os._exit(0)',
+          '    except OSError:',
+          '        pass',
+        ].join('\n'),
+        'Python',
+        PYTHON_IMAGE,
+        {
+          timeoutMs: 2000,
+          memoryLimitBytes: MEMORY_LIMIT_BYTES,
+          outputLimitBytes: OUTPUT_LIMIT_BYTES,
+        }
+      );
+
+      assert.equal(result.exitCode, 124);
     });
   });
 });
