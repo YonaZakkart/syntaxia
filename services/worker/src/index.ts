@@ -9,6 +9,7 @@ import {
 import { serializeError } from '@syntaxia/observability';
 import { type Job, Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
+import { warmUpSandboxImages } from './lib/docker-sandbox';
 import { startMetricsServer } from './lib/metrics-server';
 import {
   jobDuration,
@@ -39,7 +40,20 @@ connection.on('error', (error) => {
   logger.error('redis_error', { error: error.message });
 });
 
-logger.info('worker_started', { queue: 'code-execution' });
+function resolveWorkerConcurrency(value: string | undefined): number {
+  const parsed = Number(value ?? 1);
+  if (!Number.isInteger(parsed) || parsed < 1) return 1;
+  return Math.min(parsed, 16);
+}
+
+const workerConcurrency = resolveWorkerConcurrency(
+  process.env.WORKER_CONCURRENCY
+);
+
+logger.info('worker_started', {
+  queue: 'code-execution',
+  concurrency: workerConcurrency,
+});
 
 const executionQueue = new Queue('code-execution', { connection });
 const metricsPort = Number(process.env.WORKER_METRICS_PORT ?? 9464);
@@ -378,7 +392,7 @@ const worker = new Worker(
 
     throw new Error(`Unsupported job type: ${job.name}`);
   },
-  { connection }
+  { connection, concurrency: workerConcurrency }
 );
 
 worker.on('failed', (job, err) => {
@@ -434,6 +448,28 @@ async function scheduleRefreshTokenCleanup() {
 void scheduleRefreshTokenCleanup().catch((error) => {
   logger.error('maintenance_schedule_failed', { error: serializeError(error) });
 });
+
+// Pre-pull language images so the first submission of each language does not
+// pay for the pull. Enabled in production unless explicitly disabled.
+const warmupEnabled =
+  process.env.SANDBOX_WARMUP === '1' ||
+  (process.env.SANDBOX_WARMUP !== '0' && process.env.NODE_ENV === 'production');
+
+async function warmUpSandbox() {
+  const languages = await prisma.language.findMany({
+    select: { dockerImage: true },
+    distinct: ['dockerImage'],
+  });
+
+  logger.info('sandbox_warmup_started', { images: languages.length });
+  await warmUpSandboxImages(languages.map((language) => language.dockerImage));
+}
+
+if (warmupEnabled) {
+  void warmUpSandbox().catch((error) => {
+    logger.warn('sandbox_warmup_failed', { error: serializeError(error) });
+  });
+}
 
 async function shutdown(signal: NodeJS.Signals) {
   logger.info('worker_shutdown', { signal });

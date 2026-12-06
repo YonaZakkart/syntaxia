@@ -4,7 +4,11 @@ import { unlinkSync, writeFileSync } from 'node:fs';
 import { type TestContext, describe, it } from 'node:test';
 import type { TestCase } from '@syntaxia/db';
 import Docker from 'dockerode';
-import { LANGUAGE_CONFIGS, executeInSandbox } from './docker-sandbox';
+import {
+  LANGUAGE_CONFIGS,
+  executeInSandbox,
+  warmUpSandboxImages,
+} from './docker-sandbox';
 import { runTests } from './test-runner';
 
 const PYTHON_IMAGE = 'python:3.11-slim';
@@ -206,6 +210,16 @@ describe('sandbox hardening', () => {
         assert.ok(Number.isFinite(bytes), `unexpected output: ${line}`);
         assert.ok(bytes <= 128 * 1024 * 1024, `unexpected size: ${line}`);
       }
+    });
+  });
+
+  it('warms up images and tolerates missing local ones', async (t) => {
+    await withDocker(t, async () => {
+      await warmUpSandboxImages([
+        PYTHON_IMAGE,
+        'syntaxia/does-not-exist',
+        PYTHON_IMAGE,
+      ]);
     });
   });
 
