@@ -121,10 +121,16 @@ const LOCAL_IMAGE_BUILD_HINTS: Record<string, string> = {
     'docker build -f docker/typescript.Dockerfile -t syntaxia/typescript-runner docker/',
 };
 
+// An inspect round-trip per test case is pure overhead: an image that was
+// present a moment ago is still present. Only a successful check is cached.
+const verifiedImages = new Set<string>();
+
 async function ensureImageExists(
   imageName: string,
   traceId?: string
 ): Promise<void> {
+  if (verifiedImages.has(imageName)) return;
+
   try {
     await docker.getImage(imageName).inspect();
   } catch (error) {
@@ -150,6 +156,32 @@ async function ensureImageExists(
     });
     logger.info('sandbox_image_ready', { traceId, image: imageName });
   }
+
+  verifiedImages.add(imageName);
+}
+
+/**
+ * Pre-pull every configured language image so the first submission of each
+ * language does not pay the pull. Failures are logged and never crash the
+ * worker (a missing local image is a deployment mistake, not a fatal error).
+ */
+export async function warmUpSandboxImages(
+  imageNames: string[],
+  traceId?: string
+): Promise<void> {
+  await Promise.allSettled(
+    [...new Set(imageNames)].map(async (imageName) => {
+      try {
+        await ensureImageExists(imageName, traceId);
+      } catch (error) {
+        logger.warn('sandbox_image_warmup_failed', {
+          traceId,
+          image: imageName,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })
+  );
 }
 
 async function demuxStream(

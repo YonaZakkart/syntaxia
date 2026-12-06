@@ -134,7 +134,7 @@ app.post('/', authMiddleware, submissionRateLimit, async (c) => {
           code: validated.code,
           traceId,
         },
-        { jobId: runId }
+        { jobId: runId, priority: 1 }
       );
     } catch (error) {
       logger.error('run_enqueue_failed', {

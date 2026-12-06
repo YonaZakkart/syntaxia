@@ -264,10 +264,15 @@ app.post('/', authMiddleware, submissionRateLimit, async (c) => {
 
     // 3. Enqueue the job for the Execution Engine
     try {
-      await executionQueue.add('execute-code', {
-        submissionId: submission.id,
-        traceId,
-      });
+      await executionQueue.add(
+        'execute-code',
+        {
+          submissionId: submission.id,
+          traceId,
+        },
+        // Grading is background work; interactive Run Code goes first.
+        { priority: 2 }
+      );
     } catch (error) {
       logger.error('submission_enqueue_failed', {
         traceId,

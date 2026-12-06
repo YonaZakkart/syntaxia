@@ -84,6 +84,8 @@ model TestCase {
   input          String    @db.Text
   expectedOutput String    @db.Text
   isPublic       Boolean   @default(false) // Public for hints, private for final grading
+
+  @@index([challengeId])
 }
 
 model Submission {
@@ -99,6 +101,11 @@ model Submission {
   createdAt   DateTime    @default(now())
 
   execution   Execution?
+
+  // History is always filtered by user and ordered by newest first.
+  @@index([userId, createdAt])
+  @@index([userId, status, createdAt])
+  @@index([userId, challengeId, createdAt])
 }
 
 model Execution {

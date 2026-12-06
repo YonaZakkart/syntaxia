@@ -5,7 +5,7 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from './jwt';
-import { comparePassword, hashPassword } from './password';
+import { hashRefreshToken } from './refresh-token-hash';
 
 const REFRESH_TOKEN_EXPIRES_DAYS = 7;
 
@@ -21,6 +21,12 @@ export interface ValidatedRefreshToken {
   recordId: string;
 }
 
+/**
+ * Refresh tokens are high-entropy signed JWTs, so a deterministic SHA-256 hash
+ * is enough and allows an indexed lookup. See `refresh-token-hash.ts`.
+ */
+export { hashRefreshToken } from './refresh-token-hash';
+
 export async function createRefreshToken(
   userId: string
 ): Promise<RefreshTokenResult> {
@@ -30,7 +36,7 @@ export async function createRefreshToken(
     tokenId
   );
 
-  const tokenHash = await hashPassword(refreshToken);
+  const tokenHash = hashRefreshToken(refreshToken);
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRES_DAYS);
 
@@ -55,35 +61,31 @@ export async function validateRefreshToken(
     return null;
   }
 
-  const storedTokens = await prisma.refreshToken.findMany({
-    where: {
-      userId: decoded.userId,
-      revokedAt: null,
-      expiresAt: { gt: new Date() },
-    },
+  const stored = await prisma.refreshToken.findUnique({
+    where: { tokenHash: hashRefreshToken(refreshToken) },
   });
 
-  // bcrypt hashes are salted, so the token cannot be looked up by hash.
-  // Compare against the user's active tokens instead.
-  for (const stored of storedTokens) {
-    const isValid = await comparePassword(refreshToken, stored.tokenHash);
-    if (isValid) {
-      return {
-        userId: decoded.userId,
-        tokenId: decoded.tokenId,
-        recordId: stored.id,
-      };
-    }
+  if (
+    !stored ||
+    stored.userId !== decoded.userId ||
+    stored.revokedAt !== null ||
+    stored.expiresAt <= new Date()
+  ) {
+    return null;
   }
 
-  return null;
+  return {
+    userId: stored.userId,
+    tokenId: decoded.tokenId,
+    recordId: stored.id,
+  };
 }
 
 /**
  * Rotate a refresh token: revoke the stored row and issue a new pair.
  *
- * Revocation is keyed by the row id because bcrypt hashes are salted and a
- * freshly computed hash would never match the stored one.
+ * Revocation is keyed by the row id and guarded by `revokedAt: null`, so only
+ * one concurrent rotation can win.
  */
 export async function rotateRefreshToken(oldRefreshToken: string): Promise<{
   accessToken: string;
@@ -96,7 +98,6 @@ export async function rotateRefreshToken(oldRefreshToken: string): Promise<{
     return null;
   }
 
-  // Only one concurrent rotation can win.
   const revoked = await prisma.refreshToken.updateMany({
     where: { id: validated.recordId, revokedAt: null },
     data: { revokedAt: new Date() },
@@ -144,17 +145,15 @@ export async function detectReusedRefreshToken(
     return false;
   }
 
-  const storedTokens = await prisma.refreshToken.findMany({
-    where: { userId: decoded.userId },
+  const stored = await prisma.refreshToken.findUnique({
+    where: { tokenHash: hashRefreshToken(refreshToken) },
   });
 
-  for (const stored of storedTokens) {
-    if (await comparePassword(refreshToken, stored.tokenHash)) {
-      return stored.revokedAt !== null;
-    }
+  if (!stored || stored.userId !== decoded.userId) {
+    return false;
   }
 
-  return false;
+  return stored.revokedAt !== null;
 }
 
 export async function revokeAllUserRefreshTokens(
