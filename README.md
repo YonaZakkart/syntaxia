@@ -201,6 +201,11 @@ docs/              Public documentation
 See [docs/security.md](docs/security.md) for the threat model, controls,
 production checklist and accepted risks.
 
+## Operations
+
+See [docs/runbook.md](docs/runbook.md) for deployment, environment variables,
+health checks, scaling, backups, rollback and incident playbooks.
+
 ## License
 
 MIT
