@@ -46,18 +46,22 @@ const metricsPort = Number(process.env.WORKER_METRICS_PORT ?? 9464);
 let metricsServer: Server | null = null;
 
 if (Number.isInteger(metricsPort) && metricsPort > 0) {
-  metricsServer = startMetricsServer(metricsPort, async () => {
-    const counts = await executionQueue.getJobCounts(
-      'waiting',
-      'active',
-      'failed',
-      'delayed',
-      'completed'
-    );
-    for (const [state, value] of Object.entries(counts)) {
-      queueJobs.set(value, { state });
-    }
-  });
+  metricsServer = startMetricsServer(
+    metricsPort,
+    async () => {
+      const counts = await executionQueue.getJobCounts(
+        'waiting',
+        'active',
+        'failed',
+        'delayed',
+        'completed'
+      );
+      for (const [state, value] of Object.entries(counts)) {
+        queueJobs.set(value, { state });
+      }
+    },
+    process.env.METRICS_TOKEN?.trim()
+  );
 }
 
 async function processSubmissionJob(job: Job) {

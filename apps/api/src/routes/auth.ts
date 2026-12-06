@@ -21,18 +21,23 @@ import {
 const app = new Hono();
 
 // Validation schemas
-const emailSchema = z.string().trim().toLowerCase().email();
+const emailSchema = z.string().trim().toLowerCase().email().max(254);
 
 const registerSchema = z.object({
   email: emailSchema,
-  password: z.string().min(6),
-  name: z.string().optional(),
+  password: z.string().min(6).max(128),
+  name: z.string().trim().max(100).optional(),
 });
 
 const loginSchema = z.object({
   email: emailSchema,
-  password: z.string(),
+  password: z.string().max(128),
 });
+
+// A real bcrypt hash of a random value. Comparing against it when the user
+// does not exist keeps login timing uniform and blocks account enumeration.
+const DUMMY_PASSWORD_HASH =
+  '$2b$10$cihfLLxmXJaZCF2Becc2BePNcJGHEKmanzw/AwXujW9w5EhmkKaTG';
 
 // Helper to set refresh token cookie
 function setRefreshTokenCookie(
@@ -137,6 +142,8 @@ app.post('/login', loginRateLimit, async (c) => {
     });
 
     if (!user) {
+      // Spend the same bcrypt work as a real comparison.
+      await comparePassword(validated.password, DUMMY_PASSWORD_HASH);
       return c.json({ success: false, error: 'Invalid credentials' }, 401);
     }
 

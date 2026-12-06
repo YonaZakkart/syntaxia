@@ -1,8 +1,11 @@
 import './lib/env';
 import { serve } from '@hono/node-server';
+import { isMetricsAuthorized } from '@syntaxia/observability';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
+import { secureHeaders } from 'hono/secure-headers';
 import {
   apiErrors,
   logger,
@@ -20,9 +23,29 @@ import type { AppEnv } from './types';
 
 const app = new Hono<AppEnv>();
 
+const corsOrigin = process.env.CORS_ORIGIN?.trim();
+const metricsToken = process.env.METRICS_TOKEN?.trim();
+
 // Global middleware
 app.use('*', observabilityMiddleware());
-app.use('*', cors());
+app.use('*', secureHeaders());
+app.use(
+  '*',
+  cors({
+    // Restrict to the configured origins in production; `*` keeps local
+    // development and the Next.js proxy working out of the box.
+    origin: corsOrigin
+      ? corsOrigin.split(',').map((origin) => origin.trim())
+      : '*',
+  })
+);
+app.use(
+  '*',
+  bodyLimit({
+    maxSize: 1024 * 1024,
+    onError: (c) => c.json({ success: false, error: 'Payload Too Large' }, 413),
+  })
+);
 app.use('*', globalRateLimit);
 
 app.onError((error, c) => {
@@ -51,6 +74,10 @@ app.get('/', (c) => c.json({ message: 'Syntaxia API is running' }));
 
 // Prometheus metrics
 app.get('/metrics', async (c) => {
+  if (!isMetricsAuthorized(c.req.header('Authorization'), metricsToken)) {
+    return c.json({ success: false, error: 'Unauthorized' }, 401);
+  }
+
   await collectQueueMetrics();
   return c.text(renderMetrics(), 200, {
     'Content-Type': 'text/plain; version=0.0.4',

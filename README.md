@@ -111,7 +111,7 @@ Base URL: `http://localhost:3001`
 | `GET` | `/api/submissions/:id` | Submission detail with test results |
 | `POST` | `/api/executions` | Run code against public tests (ephemeral) |
 | `GET` | `/api/executions/:runId` | Poll an ephemeral run |
-| `GET` | `/metrics` | Prometheus metrics (restrict in production) |
+| `GET` | `/metrics` | Prometheus metrics (`METRICS_TOKEN`) |
 | `POST` | `/api/telemetry/errors` | Client error report (rate-limited) |
 
 Protected routes expect `Authorization: Bearer <access-token>`. Responses use
@@ -173,6 +173,7 @@ docs/              Public documentation
   in the response header and includes it in queued jobs.
 - API metrics: `GET /metrics` (Prometheus). Worker metrics:
   `GET http://localhost:9464/metrics`, configurable with `WORKER_METRICS_PORT`.
+  Both require `Authorization: Bearer $METRICS_TOKEN` when the variable is set.
 - Client errors are reported to `POST /api/telemetry/errors` and logged
   server-side.
 - `LOG_LEVEL` controls verbosity (default `info`). Logs never include user code,
@@ -180,17 +181,25 @@ docs/              Public documentation
 
 ## Security
 
-- `JWT_SECRET` is required; the API fails fast if it is missing.
+- `JWT_SECRET` is required; the API fails fast if it is missing and rejects
+  short secrets in production.
 - Access tokens last 15 minutes; refresh tokens last 7 days and rotate on every
-  use. Reuse revokes all sessions for that user.
+  use. Reuse revokes all sessions for that user, and a refresh token cannot be
+  used as an access token.
 - The worker removes expired refresh tokens every 24 hours (configurable); rows
   revoked before expiry are kept for replay detection.
 - User code runs in disposable containers with no network, a non-root user,
-  dropped capabilities and time/memory/output limits.
+  dropped capabilities, time/memory/output limits and a size-capped `/tmp`.
 - The sandbox is verified against fork bombs, memory exhaustion, host
-  filesystem access, network isolation and compile-time abuse.
+  filesystem access, privilege escalation, network isolation, disk exhaustion
+  and compile-time abuse.
+- The API caps request bodies, sends security headers, enforces Zod validation
+  on every endpoint and protects `/metrics` with `METRICS_TOKEN`.
 - Set `NODE_ENV=production` behind TLS so the refresh cookie is sent as
-  `Secure`.
+  `Secure`, and set `CORS_ORIGIN` to the public web origin.
+
+See [docs/security.md](docs/security.md) for the threat model, controls,
+production checklist and accepted risks.
 
 ## License
 

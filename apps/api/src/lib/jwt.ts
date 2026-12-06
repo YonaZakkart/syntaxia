@@ -5,6 +5,12 @@ function requireJwtSecret(): string {
   if (!secret) {
     throw new Error('JWT_SECRET environment variable is required');
   }
+
+  // A short secret is brute-forceable; refuse to start in production.
+  if (process.env.NODE_ENV === 'production' && secret.length < 32) {
+    throw new Error('JWT_SECRET must be at least 32 characters in production');
+  }
+
   return secret;
 }
 
@@ -65,13 +71,6 @@ export function verifyRefreshToken(token: string): RefreshTokenPayload {
     throw new Error('Invalid token type');
   }
   return decoded;
-}
-
-/**
- * Verify any token (for backward compatibility).
- */
-export function verifyToken(token: string): JwtPayload {
-  return jwt.verify(token, JWT_SECRET) as JwtPayload;
 }
 
 export { ACCESS_TOKEN_EXPIRES_IN, REFRESH_TOKEN_EXPIRES_IN };

@@ -1,12 +1,20 @@
 import { type Server, createServer } from 'node:http';
+import { isMetricsAuthorized } from '@syntaxia/observability';
 import { logger, metricsRegistry } from './observability';
 
 export function startMetricsServer(
   port: number,
-  collect: () => Promise<void>
+  collect: () => Promise<void>,
+  token?: string
 ): Server {
   const server = createServer(async (req, res) => {
     if (req.url === '/metrics') {
+      if (!isMetricsAuthorized(req.headers.authorization, token)) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Unauthorized' }));
+        return;
+      }
+
       try {
         await collect();
       } catch (error) {
