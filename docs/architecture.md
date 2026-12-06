@@ -67,8 +67,9 @@ test-case payloads are redacted for non-admin users.
 ### 3. Authentication
 
 - Access token: JWT HS256, 15 minutes, sent as `Authorization: Bearer <token>`.
-- Refresh token: 7 days, opaque JWT stored as an indexed SHA-256 hash, delivered in an
-  HttpOnly `SameSite=Strict` cookie scoped to `/api/auth/refresh`.
+- Refresh token: 7 days, opaque JWT stored as an indexed SHA-256 hash,
+  delivered in an HttpOnly `SameSite=Strict` cookie scoped to
+  `/api/auth/refresh`.
 - Every refresh rotates the token and revokes the stored row. Reusing a revoked
   token revokes all sessions for that user.
 - Token types are enforced: a refresh token is rejected when sent as a bearer

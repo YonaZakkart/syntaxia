@@ -23,9 +23,10 @@ user accounts and private test cases, and the JWT signing secret.
 - Passwords are hashed with bcrypt (cost 10) and never logged.
 - Access tokens are HS256 JWTs valid for 15 minutes; refresh tokens last 7 days
   and rotate on every use.
-- Refresh tokens are stored as indexed SHA-256 hashes (high-entropy JWTs, so no slow password hash is needed), delivered in an HttpOnly
-  `SameSite=Strict` cookie scoped to `/api/auth/refresh`, and reuse of a revoked
-  token revokes every session for that user.
+- Refresh tokens are high-entropy JWTs stored as indexed SHA-256 hashes (no
+  slow password hash is needed) and delivered in an HttpOnly `SameSite=Strict`
+  cookie scoped to `/api/auth/refresh`; reuse of a revoked token revokes every
+  session for that user.
 - Token types are enforced: a refresh token sent as `Authorization: Bearer` is
   rejected.
 - `JWT_SECRET` is mandatory. The API refuses to start without it and requires at
