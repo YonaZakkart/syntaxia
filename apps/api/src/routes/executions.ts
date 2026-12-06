@@ -31,7 +31,10 @@ const idSchema = z
 const runSchema = z.object({
   challengeId: idSchema,
   languageId: idSchema,
-  code: z.string().min(1, 'Code cannot be empty'),
+  code: z
+    .string()
+    .min(1, 'Code cannot be empty')
+    .max(100_000, 'Code is too long'),
 });
 
 const runIdSchema = z.string().uuid('Invalid run id');

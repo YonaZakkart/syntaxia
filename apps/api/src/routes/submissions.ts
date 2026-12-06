@@ -23,7 +23,10 @@ const idSchema = z
 const submissionSchema = z.object({
   challengeId: idSchema,
   languageId: idSchema,
-  code: z.string().min(1, 'Code cannot be empty'),
+  code: z
+    .string()
+    .min(1, 'Code cannot be empty')
+    .max(100_000, 'Code is too long'),
 });
 
 const listQuerySchema = z.object({
@@ -208,7 +211,7 @@ app.get('/:id', authMiddleware, async (c) => {
   }
 });
 
-app.post('/', submissionRateLimit, authMiddleware, async (c) => {
+app.post('/', authMiddleware, submissionRateLimit, async (c) => {
   const traceId = c.get('traceId');
 
   try {
