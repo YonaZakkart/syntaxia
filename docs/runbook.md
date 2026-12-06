@@ -34,7 +34,7 @@ database, and never expose the Docker socket to the API or web containers.
 | `WORKER_CONCURRENCY` | No | Jobs per worker process, default `1`, max `16` |
 | `SANDBOX_WARMUP` | No | Defaults to enabled in production; `0` disables |
 | `REFRESH_TOKEN_CLEANUP_INTERVAL_MS` | No | Default 24 h, minimum 60 s |
-| `API_URL` | Web | Server-side API origin for the Next.js rewrite |
+| `API_URL` | Web | Server-side API origin for the Next.js rewrite; **set it when building** the web app |
 | `NEXT_PUBLIC_API_URL` | Web | Only for direct browser calls; prefer the proxy |
 
 Secrets belong in the platform secret manager, never in the image or the repo.
@@ -47,6 +47,10 @@ pnpm db:generate
 pnpm db:migrate:deploy     # applies pending migrations, never resets
 pnpm build                 # type-check + emit every workspace
 ```
+
+The web build embeds the Next.js rewrite target, so build it with `API_URL`
+pointing at the API (for example `API_URL=https://api.example.com pnpm --filter
+@syntaxia/web build`). Changing `API_URL` at `next start` time is not enough.
 
 Then start each process with the production environment:
 
