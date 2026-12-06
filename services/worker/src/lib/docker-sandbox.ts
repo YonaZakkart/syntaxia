@@ -1,6 +1,5 @@
 import { PassThrough } from 'node:stream';
 import Docker from 'dockerode';
-import tar from 'tar-stream';
 import { logger } from './observability';
 
 const docker = new Docker();
@@ -83,30 +82,38 @@ export function getLanguageConfig(languageName: string): LanguageConfig {
 }
 
 /**
- * Build a tar archive in memory containing a single file.
- * Using putArchive avoids shell interpolation entirely, so user code
- * can never break out of the file write (no heredoc delimiter injection).
+ * Write a file into the sandbox.
+ *
+ * The content travels over the exec stdin, so it never passes through a
+ * shell and cannot break out of the write. `putArchive` is not usable here:
+ * it extracts into the container rootfs, which is hidden by the /tmp tmpfs.
  */
-function buildTarBuffer(fileName: string, content: string): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const pack = tar.pack();
-    pack.entry({ name: fileName }, content);
-    pack.finalize();
-
-    const chunks: Buffer[] = [];
-    pack.on('data', (chunk) => chunks.push(chunk as Buffer));
-    pack.on('end', () => resolve(Buffer.concat(chunks)));
-    pack.on('error', reject);
-  });
-}
-
 async function writeFileToContainer(
   container: Docker.Container,
   fileName: string,
   content: string
 ): Promise<void> {
-  const tarBuffer = await buildTarBuffer(fileName, content);
-  await container.putArchive(tarBuffer, { path: '/tmp' });
+  // `fileName` comes from the fixed LANGUAGE_CONFIGS table, never user input.
+  const exec = await container.exec({
+    Cmd: ['sh', '-c', `cat > /tmp/${fileName}`],
+    AttachStdin: true,
+    AttachStdout: false,
+    AttachStderr: true,
+  });
+
+  const stream = await exec.start({ hijack: true, stdin: true });
+
+  await new Promise<void>((resolve, reject) => {
+    stream.on('error', reject);
+    stream.on('end', resolve);
+    stream.on('close', resolve);
+    stream.end(content);
+  });
+
+  const inspect = await exec.inspect();
+  if (inspect.ExitCode !== 0) {
+    throw new Error(`Failed to write ${fileName} into the sandbox`);
+  }
 }
 
 const LOCAL_IMAGE_BUILD_HINTS: Record<string, string> = {
@@ -252,6 +259,13 @@ export async function executeInSandbox(
         CapDrop: ['ALL'],
         SecurityOpt: ['no-new-privileges'],
         AutoRemove: false,
+        // Cap disk writes: the world-writable paths live in RAM and are
+        // size-limited, so a program cannot fill the host disk.
+        // `exec` is required for compiled languages (C++/Java binaries).
+        Tmpfs: {
+          '/tmp': 'rw,exec,size=64m,mode=1777',
+          '/var/tmp': 'rw,exec,size=16m,mode=1777',
+        },
       },
     });
 
