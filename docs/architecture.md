@@ -342,6 +342,9 @@ local, CI and production flow.
 
 ## Operations
 
+Deployment, environment variables, health checks, scaling, backups, rollback and
+incident playbooks live in [runbook.md](runbook.md).
+
 ### Environment
 
 Copy `.env.example` to `.env` and set at least `DATABASE_URL`, `REDIS_URL` and
