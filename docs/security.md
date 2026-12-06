@@ -23,7 +23,7 @@ user accounts and private test cases, and the JWT signing secret.
 - Passwords are hashed with bcrypt (cost 10) and never logged.
 - Access tokens are HS256 JWTs valid for 15 minutes; refresh tokens last 7 days
   and rotate on every use.
-- Refresh tokens are stored as bcrypt hashes, delivered in an HttpOnly
+- Refresh tokens are stored as indexed SHA-256 hashes (high-entropy JWTs, so no slow password hash is needed), delivered in an HttpOnly
   `SameSite=Strict` cookie scoped to `/api/auth/refresh`, and reuse of a revoked
   token revokes every session for that user.
 - Token types are enforced: a refresh token sent as `Authorization: Bearer` is
@@ -106,7 +106,6 @@ ALLOW_ADVERSARIAL_SANDBOX=1 pnpm --filter @syntaxia/worker test:adversarial
 | Rate limiting keys on the socket IP | Behind a proxy all users share the proxy IP; configure trusted proxy headers in the production runbook. |
 | No CSP on the web app | Next.js inline scripts make a strict policy non-trivial; headers are added without CSP for now. |
 | Sandbox images are referenced by tag | Digest pinning and a private registry are planned for the deployment. |
-| Refresh validation scans the user's tokens | Correct but O(n) bcrypt work; storing the token id is a follow-up optimization. |
 
 ## Reporting a vulnerability
 

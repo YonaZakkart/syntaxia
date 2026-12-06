@@ -67,7 +67,7 @@ test-case payloads are redacted for non-admin users.
 ### 3. Authentication
 
 - Access token: JWT HS256, 15 minutes, sent as `Authorization: Bearer <token>`.
-- Refresh token: 7 days, opaque JWT stored as a bcrypt hash, delivered in an
+- Refresh token: 7 days, opaque JWT stored as an indexed SHA-256 hash, delivered in an
   HttpOnly `SameSite=Strict` cookie scoped to `/api/auth/refresh`.
 - Every refresh rotates the token and revokes the stored row. Reusing a revoked
   token revokes all sessions for that user.
@@ -179,6 +179,46 @@ Language defaults can differ (for example Java uses 512 MB for the JVM).
 
 The contract lives in `packages/execution-contracts` and is shared by the API
 and the worker, so both resolve limits identically.
+
+## Performance
+
+The `0.9.0` work measured the critical routes against a local PostgreSQL 16 +
+Redis 7 stack with 5,000 submissions and real HTTP requests (24–200 samples per
+route). The accepted budget is p95 and excludes the sandbox execution itself:
+
+| Route | Budget (p95) | Measured (p95) |
+|-------|--------------|----------------|
+| `POST /api/auth/login` | 250 ms | 66 ms |
+| `POST /api/auth/refresh` | 100 ms | 17 ms |
+| `GET /api/challenges` | 100 ms | 8 ms |
+| `GET /api/submissions` (limit 20) | 150 ms | 11 ms |
+| `GET /api/submissions?status=…` | 150 ms | 11 ms |
+| `GET /api/submissions/:id` | 150 ms | 8 ms |
+| `POST /api/submissions` | 200 ms | 12 ms |
+| `POST /api/executions` | 200 ms | 13 ms |
+
+Changes backed by those measurements:
+
+- Indexes on `Submission(userId, createdAt)`, `(userId, status, createdAt)` and
+  `(userId, challengeId, createdAt)`, plus `TestCase(challengeId)`. The history
+  query went from a sequential scan + sort (15.5 ms in `EXPLAIN ANALYZE`) to an
+  index scan (0.2 ms).
+- Refresh tokens are looked up by an indexed SHA-256 hash instead of scanning
+  every token with bcrypt. This is also a correctness fix: bcrypt only reads the
+  first 72 bytes, which are identical across a user's refresh tokens, so the old
+  comparison matched the wrong row and broke replay detection.
+- The worker caches successful image checks (`docker inspect` ≈ 32 ms each) and
+  can pre-pull images at startup with `SANDBOX_WARMUP`.
+- `WORKER_CONCURRENCY` (default 1, max 16) controls how many jobs one worker
+  processes in parallel; scale horizontally by adding worker processes.
+- Run Code jobs use BullMQ priority 1 and grading priority 2, so interactive
+  runs go first.
+
+Deliberately not changed: the challenge list and the submission history are fast
+enough without a Redis cache, and reusing one container across test cases was
+rejected because it would leak state between tests (it needs an ADR and
+adversarial coverage). The submission count is O(n) per page; at large volumes,
+switch to keyset pagination or cached counters.
 
 ## Sandbox isolation
 
