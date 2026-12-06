@@ -15,7 +15,8 @@ export function reportClientError({
     message: (message || 'Unknown client error').slice(0, 500),
     stack: stack?.slice(0, 4000),
     digest: digest?.slice(0, 200),
-    url: window.location.href.slice(0, 500),
+    // Drop query and hash: they can carry tokens or user-specific data.
+    url: `${window.location.origin}${window.location.pathname}`.slice(0, 500),
     userAgent: navigator.userAgent.slice(0, 300),
   };
 
