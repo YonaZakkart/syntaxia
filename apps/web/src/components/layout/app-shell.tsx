@@ -96,7 +96,7 @@ function getInitials(value: string) {
 }
 
 function UserMenu() {
-  const { user, logout } = useAuth();
+  const { user, logout, singleUser } = useAuth();
   const router = useRouter();
   const displayName = user?.name?.trim() || user?.email || 'Guest';
   const initials = getInitials(displayName);
@@ -138,7 +138,12 @@ function UserMenu() {
         <DropdownMenuItem asChild>
           <Link href="/profile">Profile</Link>
         </DropdownMenuItem>
-        {user ? (
+        {singleUser ? (
+          <DropdownMenuItem disabled>
+            <Sparkles aria-hidden className="size-4" />
+            Local mode
+          </DropdownMenuItem>
+        ) : user ? (
           <DropdownMenuItem
             onSelect={() => {
               void handleLogout();

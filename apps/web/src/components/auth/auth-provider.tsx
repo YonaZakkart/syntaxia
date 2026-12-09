@@ -37,6 +37,7 @@ type AuthResponse = {
 type AuthContextValue = {
   user: AuthUser | null;
   status: AuthStatus;
+  singleUser: boolean;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
@@ -82,6 +83,7 @@ function writeCachedUser(user: AuthUser | null) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
+  const [singleUser, setSingleUser] = useState(false);
   const tokenRef = useRef<string | null>(null);
   const refreshPromiseRef = useRef<Promise<boolean> | null>(null);
 
@@ -157,9 +159,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applySession, clearSession]);
 
   useEffect(() => {
-    const cached = readCachedUser();
-    if (cached) setUser(cached);
-    void refresh();
+    let active = true;
+
+    async function bootstrap() {
+      try {
+        const response = await fetch('/api/auth/mode');
+        const body = (await response.json()) as {
+          success: boolean;
+          data?: { singleUser: boolean; user?: AuthUser | null };
+        };
+
+        if (active && body.success && body.data?.singleUser && body.data.user) {
+          setSingleUser(true);
+          setUser(body.data.user);
+          setStatus('authenticated');
+          return;
+        }
+      } catch {
+        // Fall through to the normal session restore.
+      }
+
+      if (!active) return;
+      const cached = readCachedUser();
+      if (cached) setUser(cached);
+      void refresh();
+    }
+
+    void bootstrap();
+    return () => {
+      active = false;
+    };
   }, [refresh]);
 
   const login = useCallback(
@@ -207,6 +236,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    if (singleUser) return;
+
     try {
       let token = tokenRef.current;
 
@@ -225,7 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       clearSession();
     }
-  }, [clearSession, refresh]);
+  }, [clearSession, refresh, singleUser]);
 
   const authFetch = useCallback(
     async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -235,9 +266,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return fetch(input, { ...init, credentials: 'include', headers });
       };
 
-      let response = await request(tokenRef.current);
+      let response = await request(singleUser ? null : tokenRef.current);
 
-      if (response.status === 401) {
+      if (!singleUser && response.status === 401) {
         const body = (await response
           .clone()
           .json()
@@ -251,20 +282,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return response;
     },
-    [refresh]
+    [refresh, singleUser]
   );
 
   const value = useMemo(
     () => ({
       user,
       status,
+      singleUser,
       login,
       register,
       logout,
       refresh,
       authFetch,
     }),
-    [user, status, login, register, logout, refresh, authFetch]
+    [user, status, singleUser, login, register, logout, refresh, authFetch]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
