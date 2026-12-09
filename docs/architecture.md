@@ -79,6 +79,15 @@ test-case payloads are redacted for non-admin users.
 - Login compares against a dummy bcrypt hash when the account does not exist, so
   response time does not reveal registered emails.
 
+### Local single-user mode
+
+For personal use, `SINGLE_USER_MODE=true` makes the API attach a fixed local
+user (`SINGLE_USER_EMAIL`) to every request without tokens and bind to
+`127.0.0.1`. `GET /api/auth/mode` lets the web skip the login screen, rate
+limiting is disabled and `LOG_FORMAT=pretty` produces readable logs. The API
+refuses to start with this mode when `NODE_ENV=production`. See
+[local-mode.md](local-mode.md).
+
 ## Frontend
 
 `apps/web` uses the Next.js App Router with strict TypeScript, React Server
@@ -295,6 +304,7 @@ development.
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | `GET` | `/` | No | Health check |
+| `GET` | `/api/auth/mode` | No | Local mode hint for the web (`singleUser`, `user`) |
 | `POST` | `/api/auth/register` | No | Create account + token pair |
 | `POST` | `/api/auth/login` | No | Authenticate + token pair |
 | `POST` | `/api/auth/refresh` | Cookie/body | Rotate refresh token |
@@ -312,7 +322,8 @@ development.
 All responses use `{ success: true, data }` or
 `{ success: false, error, details? }`.
 
-Rate limiting uses Redis and returns `429` with `Retry-After` headers:
+Rate limiting uses Redis and returns `429` with `Retry-After` headers. It is
+disabled when `SINGLE_USER_MODE` is enabled or `RATE_LIMIT_DISABLED=1`:
 
 | Scope | Limit |
 |-------|-------|
@@ -359,6 +370,11 @@ openssl rand -base64 64
 both metrics endpoints and `CORS_ORIGIN` (comma-separated) restricts browser
 origins; set both in staging and production. Injected environment variables
 always win over `.env`, so production deployments can ignore the file.
+
+For local single-user mode, `.env.example` sets `SINGLE_USER_MODE=true`,
+`RATE_LIMIT_DISABLED=1`, `API_HOST=127.0.0.1`, `LOG_FORMAT=pretty`,
+`WORKER_CONCURRENCY=1` and `SANDBOX_WARMUP=1`; see
+[local-mode.md](local-mode.md).
 
 ### Local infrastructure
 

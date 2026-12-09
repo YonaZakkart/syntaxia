@@ -6,6 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
+import { ensureLocalUser } from './lib/localUser';
 import {
   apiErrors,
   logger,
@@ -92,8 +93,31 @@ app.route('/api/submissions', submissionsRoute);
 app.route('/api/telemetry', telemetryRoute);
 
 const port = Number(process.env.PORT ?? 3001);
-console.log(`Server is running on http://localhost:${port}`);
-serve({
-  fetch: app.fetch,
-  port,
+
+async function main() {
+  const localUser = await ensureLocalUser();
+  const hostname =
+    process.env.API_HOST?.trim() || (localUser ? '127.0.0.1' : undefined);
+
+  if (localUser) {
+    logger.warn('single_user_mode_enabled', {
+      email: localUser.email,
+      host: hostname,
+      hint: 'authentication is bypassed; do not expose this API',
+    });
+  }
+
+  logger.info('api_started', { port, host: hostname ?? '0.0.0.0' });
+  serve({
+    fetch: app.fetch,
+    port,
+    ...(hostname ? { hostname } : {}),
+  });
+}
+
+void main().catch((error) => {
+  logger.error('api_start_failed', {
+    error: error instanceof Error ? error.message : String(error),
+  });
+  process.exit(1);
 });

@@ -29,7 +29,11 @@ database, and never expose the Docker socket to the API or web containers.
 | `CORS_ORIGIN` | Yes | Public web origin(s), comma-separated |
 | `METRICS_TOKEN` | Yes | Bearer token for API `/metrics` and worker `/metrics` |
 | `PORT` | No | API port, default `3001` |
+| `API_HOST` | No | Bind address; defaults to `0.0.0.0` in normal mode and `127.0.0.1` in single-user mode |
+| `SINGLE_USER_MODE` | No | Local only; must be unset or `false` in production |
+| `RATE_LIMIT_DISABLED` | No | Local only; keep unset in production |
 | `LOG_LEVEL` | No | `info` in production |
+| `LOG_FORMAT` | No | `json` in production (`pretty` is for local use) |
 | `WORKER_METRICS_PORT` | No | Default `9464` |
 | `WORKER_CONCURRENCY` | No | Jobs per worker process, default `1`, max `16` |
 | `SANDBOX_WARMUP` | No | Defaults to enabled in production; `0` disables |

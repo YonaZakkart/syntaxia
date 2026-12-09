@@ -1,6 +1,16 @@
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
+export type LogFormat = 'json' | 'pretty';
+
 export type LogFields = Record<string, unknown>;
+
+export interface LogRecord {
+  time: string;
+  level: LogLevel;
+  service: string;
+  msg: string;
+  [key: string]: unknown;
+}
 
 export interface Logger {
   debug(message: string, fields?: LogFields): void;
@@ -84,11 +94,36 @@ function resolveLevel(value: string | undefined): LogLevel {
   return 'info';
 }
 
+function resolveFormat(value: string | undefined): LogFormat {
+  return value === 'pretty' ? 'pretty' : 'json';
+}
+
+function formatField(value: unknown): string {
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+/**
+ * Human-readable line for local development (`LOG_FORMAT=pretty`):
+ *
+ *   10:11:12.345 INFO  api request status=200 traceId=abc
+ */
+export function formatPrettyLine(record: LogRecord): string {
+  const time = record.time.slice(11, 23);
+  const level = record.level.toUpperCase().padEnd(5);
+  const pairs = Object.entries(record)
+    .filter(([key]) => !['time', 'level', 'service', 'msg'].includes(key))
+    .map(([key, value]) => `${key}=${formatField(value)}`)
+    .join(' ');
+
+  return `${time} ${level} ${record.service} ${record.msg}${pairs ? ` ${pairs}` : ''}`;
+}
+
 export function createLogger(
   service: string,
   options: { level?: LogLevel; base?: LogFields } = {}
 ): Logger {
   const level = resolveLevel(options.level ?? process.env.LOG_LEVEL);
+  const format = resolveFormat(process.env.LOG_FORMAT);
   const base = sanitize(options.base ?? {}) as LogFields;
 
   function write(
@@ -98,7 +133,7 @@ export function createLogger(
   ): void {
     if (LEVEL_VALUES[entryLevel] < LEVEL_VALUES[level]) return;
 
-    const record = {
+    const record: LogRecord = {
       time: new Date().toISOString(),
       level: entryLevel,
       service,
@@ -106,7 +141,10 @@ export function createLogger(
       ...(sanitize(fields) as LogFields),
       msg: message,
     };
-    const line = `${JSON.stringify(record)}\n`;
+    const line =
+      format === 'pretty'
+        ? `${formatPrettyLine(record)}\n`
+        : `${JSON.stringify(record)}\n`;
 
     if (entryLevel === 'warn' || entryLevel === 'error') {
       process.stderr.write(line);

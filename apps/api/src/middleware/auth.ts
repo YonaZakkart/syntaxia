@@ -1,8 +1,21 @@
 import type { Context, Next } from 'hono';
 import { type JwtPayload, verifyAccessToken } from '../lib/jwt';
+import { getLocalUser } from '../lib/localMode';
 import type { AppEnv } from '../types';
 
 export async function authMiddleware(c: Context<AppEnv>, next: Next) {
+  const localUser = getLocalUser();
+
+  // Local single-user mode: the fixed user is always the caller.
+  if (localUser) {
+    c.set('user', {
+      userId: localUser.id,
+      email: localUser.email,
+      role: localUser.role,
+    });
+    return next();
+  }
+
   const authHeader = c.req.header('Authorization');
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
