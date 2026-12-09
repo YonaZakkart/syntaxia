@@ -1,6 +1,7 @@
 import { getConnInfo } from '@hono/node-server/conninfo';
 import type { Context, MiddlewareHandler, Next } from 'hono';
 import IORedis from 'ioredis';
+import { isRateLimitingDisabled } from '../lib/localMode';
 
 const redis = new IORedis(process.env.REDIS_URL || 'redis://localhost:6379', {
   maxRetriesPerRequest: null,
@@ -21,6 +22,8 @@ function createRateLimiter(options: RateLimitOptions): MiddlewareHandler {
   const windowSec = Math.ceil(windowMs / 1000);
 
   return async (c: Context, next: Next) => {
+    if (isRateLimitingDisabled()) return next();
+
     const user = c.get('user');
     let key: string;
 

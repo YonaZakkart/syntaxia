@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createLogger } from './logger';
+import { createLogger, formatPrettyLine } from './logger';
 
 function capture(run: () => void): { stdout: string; stderr: string } {
   let stdout = '';
@@ -87,6 +87,38 @@ describe('structured logger', () => {
     assert.equal(error.name, 'Error');
     assert.equal(error.message, 'bad');
     assert.match(String(error.stack), /bad/);
+  });
+
+  it('formats pretty lines for local development', () => {
+    const line = formatPrettyLine({
+      time: '2026-12-09T10:11:12.345Z',
+      level: 'info',
+      service: 'api',
+      msg: 'request',
+      status: 200,
+      traceId: 'abc',
+    });
+
+    assert.equal(line, '10:11:12.345 INFO  api request status=200 traceId=abc');
+  });
+
+  it('uses pretty output when LOG_FORMAT=pretty', () => {
+    const original = process.env.LOG_FORMAT;
+    process.env.LOG_FORMAT = 'pretty';
+
+    try {
+      const logger = createLogger('api', { level: 'debug' });
+      const { stdout } = capture(() => {
+        logger.info('hello', { status: 200 });
+      });
+
+      assert.match(stdout, /INFO\s+api hello status=200/);
+      assert.throws(() => JSON.parse(stdout.trim()));
+    } finally {
+      if (original === undefined)
+        Reflect.deleteProperty(process.env, 'LOG_FORMAT');
+      else process.env.LOG_FORMAT = original;
+    }
   });
 
   it('merges child fields', () => {

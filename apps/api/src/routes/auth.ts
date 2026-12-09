@@ -4,6 +4,7 @@ import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { z } from 'zod';
 import { signAccessToken, verifyRefreshToken } from '../lib/jwt';
+import { getLocalUser } from '../lib/localMode';
 import { comparePassword, hashPassword } from '../lib/password';
 import {
   createRefreshToken,
@@ -60,6 +61,19 @@ function clearRefreshTokenCookie(c: Context) {
     path: '/api/auth/refresh',
   });
 }
+
+// GET /api/auth/mode — public hint for the web app.
+app.get('/mode', (c) => {
+  const user = getLocalUser();
+
+  return c.json({
+    success: true,
+    data: {
+      singleUser: Boolean(user),
+      user,
+    },
+  });
+});
 
 // POST /api/auth/register
 app.post('/register', registerRateLimit, async (c) => {

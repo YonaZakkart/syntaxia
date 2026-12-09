@@ -83,6 +83,14 @@ ALLOW_ADVERSARIAL_SANDBOX=1 pnpm --filter @syntaxia/worker test:adversarial
 - Client errors are accepted only through a rate-limited endpoint; the reported
   URL is stripped of query strings and hashes.
 
+### Local single-user mode
+
+For personal use, `SINGLE_USER_MODE=true` bypasses authentication and attaches a
+fixed local user. The API binds to `127.0.0.1`, refuses to start with
+`NODE_ENV=production`, and logs a warning. Never expose this mode on a network:
+anyone who reaches the API acts as the local user. See
+[local-mode.md](local-mode.md).
+
 ## Production checklist
 
 - [ ] Set a random `JWT_SECRET` (at least 32 characters) and keep it out of
