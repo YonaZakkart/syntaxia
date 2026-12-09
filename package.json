@@ -10,6 +10,8 @@
   },
   "scripts": {
     "dev": "pnpm db:generate && pnpm --filter @syntaxia/db build && pnpm -r run dev",
+    "syntaxia.sh": "bash syntaxia.sh",
+    "start:local": "bash syntaxia.sh",
     "dev:worker": "pnpm db:generate && pnpm --filter @syntaxia/db build && pnpm --filter @syntaxia/worker dev",
     "build": "pnpm db:generate && pnpm -r --workspace-concurrency=1 run build",
     "lint": "biome check .",
