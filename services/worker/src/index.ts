@@ -456,7 +456,10 @@ const warmupEnabled =
   (process.env.SANDBOX_WARMUP !== '0' && process.env.NODE_ENV === 'production');
 
 async function warmUpSandbox() {
+  // Only images used by an existing challenge: pulling languages nobody uses
+  // (Go, Java, C++...) would slow down a fresh local start.
   const languages = await prisma.language.findMany({
+    where: { challenges: { some: {} } },
     select: { dockerImage: true },
     distinct: ['dockerImage'],
   });
