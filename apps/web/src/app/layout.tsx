@@ -1,4 +1,5 @@
 import { AuthProvider } from '@/components/auth/auth-provider';
+import { LocaleProvider } from '@/components/i18n/locale-provider';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
@@ -6,7 +7,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Syntaxia — Practice code, ship confidence',
   description:
-    'An AI-powered coding practice platform with a real online judge, secure code execution and per-test feedback.',
+    'A local-first coding practice platform with a real online judge, secure code execution and per-test feedback.',
 };
 
 export default function RootLayout({
@@ -15,7 +16,9 @@ export default function RootLayout({
   return (
     <html className="dark" lang="en">
       <body className="min-h-screen bg-surface text-slate-100 antialiased">
-        <AuthProvider>{children}</AuthProvider>
+        <LocaleProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

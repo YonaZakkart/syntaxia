@@ -181,9 +181,7 @@ function Sidebar() {
           Back to site
         </Link>
         <p className="px-3 text-[11px] leading-relaxed text-slate-600">
-          MVP in progress
-          <br />
-          Target: v1.0.0
+          Local Beta
         </p>
       </div>
     </aside>
@@ -264,7 +262,7 @@ function TopBar({
           variant="outline"
         >
           <Sparkles aria-hidden className="size-3" />
-          MVP
+          Local Beta
         </Badge>
         <UserMenu />
       </div>

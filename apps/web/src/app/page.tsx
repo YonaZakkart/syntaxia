@@ -1,46 +1,13 @@
-const features = [
-  {
-    title: 'Sandboxed execution',
-    description:
-      'Every solution runs in a disposable Docker container with no network, capped CPU, memory and output.',
-  },
-  {
-    title: 'Run before you submit',
-    description:
-      'Try your code against the public tests, get per-test feedback and keep your submission history clean.',
-  },
-  {
-    title: 'Progress you can see',
-    description:
-      'Submissions are graded per test case, so you always know what passed, what failed and how long it took.',
-  },
-  {
-    title: 'AI mentor',
-    description:
-      'Progressive hints, debugging help and code reviews are on the roadmap. Practice smarter, not longer.',
-    soon: true,
-  },
-];
+'use client';
 
-const steps = [
-  {
-    title: 'Pick a challenge',
-    description:
-      'Browse curated problems by difficulty and language, from warm-ups to interview classics.',
-  },
-  {
-    title: 'Write and run',
-    description:
-      'Edit your solution, execute it against public tests and iterate until the feedback is green.',
-  },
-  {
-    title: 'Submit for grading',
-    description:
-      'Send the final version to the judge and get a detailed report for every test case, including hidden ones.',
-  },
-];
+import { LocaleSelector, useLocale } from '@/components/i18n/locale-provider';
 
 export default function HomePage() {
+  const { messages } = useLocale();
+  const { landing } = messages;
+  const features = landing.features;
+  const steps = landing.steps;
+
   return (
     <main className="relative overflow-hidden">
       <div
@@ -68,10 +35,10 @@ export default function HomePage() {
           className="hidden items-center gap-5 text-sm text-slate-400 sm:flex"
         >
           <a className="transition hover:text-white" href="#features">
-            Features
+            {landing.navFeatures}
           </a>
           <a className="transition hover:text-white" href="#how-it-works">
-            How it works
+            {landing.navHowItWorks}
           </a>
           <a
             className="transition hover:text-white"
@@ -79,20 +46,12 @@ export default function HomePage() {
             rel="noreferrer"
             target="_blank"
           >
-            GitHub
+            {landing.navGithub}
           </a>
-          <a
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-slate-200 transition hover:border-white/20 hover:bg-white/5"
-            href="/login"
-          >
-            Sign in
-          </a>
-          <a
-            className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-slate-950 transition hover:bg-emerald-300"
-            href="/register"
-          >
-            Get started
-          </a>
+          <span className="inline-flex min-h-11 items-center rounded-full border border-brand/30 bg-brand/10 px-3 font-medium text-brand">
+            [ {messages.common.localBeta} ]
+          </span>
+          <LocaleSelector className="flex items-center gap-1 text-sm" />
         </nav>
       </header>
 
@@ -100,57 +59,57 @@ export default function HomePage() {
         <div>
           <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-medium text-brand">
             <span className="size-1.5 rounded-full bg-brand" />
-            Online judge · backend live
+            {landing.heroBadge}
           </p>
 
           <h1 className="text-balance text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
-            Practice code.
+            {landing.heroTitleA}
             <br />
             <span className="bg-gradient-to-r from-brand via-emerald-300 to-cyan-300 bg-clip-text text-transparent">
-              Ship confidence.
+              {landing.heroTitleB}
             </span>
           </h1>
 
           <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-slate-400">
-            Syntaxia is an AI-powered coding practice platform with a real
-            online judge. Write a solution, run it against public tests and
-            submit it to a secure sandbox that grades every case.
+            {landing.heroSubtitle}
           </p>
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <a
-              className="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
               href="/challenges"
             >
-              Explore the platform
+              {landing.heroPrimaryCta}
             </a>
             <a
-              className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10"
               href="https://github.com/YonaZakkart/syntaxia"
               rel="noreferrer"
               target="_blank"
             >
-              View the source
+              {landing.heroSecondaryCta}
             </a>
           </div>
 
+          <LocaleSelector className="mt-6 flex items-center gap-1 text-sm sm:hidden" />
+
           <dl className="mt-12 grid max-w-md grid-cols-3 gap-4 border-t border-white/5 pt-8 text-sm">
             <div>
-              <dt className="text-slate-500">Languages</dt>
+              <dt className="text-slate-500">{landing.statLanguages}</dt>
               <dd className="mt-1 font-mono text-base text-slate-200">
-                JS · PY · C++
+                PY · JS · TS
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">Feedback</dt>
+              <dt className="text-slate-500">{landing.statFeedback}</dt>
               <dd className="mt-1 font-mono text-base text-slate-200">
-                Per test
+                {landing.statFeedbackValue}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">Sandbox</dt>
+              <dt className="text-slate-500">{landing.statSandbox}</dt>
               <dd className="mt-1 font-mono text-base text-slate-200">
-                Isolated
+                {landing.statSandboxValue}
               </dd>
             </div>
           </dl>
@@ -238,14 +197,13 @@ export default function HomePage() {
       >
         <div className="max-w-2xl">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-brand">
-            Features
+            {landing.featuresEyebrow}
           </p>
           <h2 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-            Everything you need to grow as a developer
+            {landing.featuresTitle}
           </h2>
           <p className="mt-4 text-pretty text-slate-400">
-            A judge that behaves like the real thing, feedback you can act on
-            and a workflow that keeps you moving.
+            {landing.featuresSubtitle}
           </p>
         </div>
 
@@ -255,16 +213,9 @@ export default function HomePage() {
               className="group rounded-2xl border border-white/5 bg-white/[0.03] p-6 transition hover:border-brand/30 hover:bg-white/[0.05]"
               key={feature.title}
             >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-slate-500">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                {feature.soon ? (
-                  <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-amber-200">
-                    Roadmap
-                  </span>
-                ) : null}
-              </div>
+              <span className="font-mono text-xs text-slate-500">
+                {String(index + 1).padStart(2, '0')}
+              </span>
               <h3 className="mt-6 text-lg font-semibold tracking-tight">
                 {feature.title}
               </h3>
@@ -283,14 +234,13 @@ export default function HomePage() {
         <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.25em] text-brand">
-              How it works
+              {landing.stepsEyebrow}
             </p>
             <h2 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-              From idea to accepted in three steps
+              {landing.stepsTitle}
             </h2>
             <p className="mt-4 text-pretty text-slate-400">
-              No setup, no local dependencies. Open a challenge, write code and
-              let the judge do the rest.
+              {landing.stepsSubtitle}
             </p>
           </div>
 
@@ -317,10 +267,7 @@ export default function HomePage() {
 
       <footer className="border-t border-white/5">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-6 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            Built with Next.js, Hono, PostgreSQL, Redis and Docker sandboxes.
-          </p>
-          <p className="font-mono text-xs">MIT licensed · Syntaxia</p>
+          <p>{landing.footer}</p>
         </div>
       </footer>
     </main>
