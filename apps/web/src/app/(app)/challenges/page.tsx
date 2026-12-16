@@ -1,12 +1,12 @@
-import { ChallengesBrowser } from '@/components/challenge/challenges-browser';
+import { GalaxyBrowser } from '@/components/challenge/galaxy-browser';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Challenges — Syntaxia',
   description:
-    'Browse coding challenges and practice with a real online judge.',
+    'Browse universes and planets and conquer coding challenges zone by zone.',
 };
 
 export default function ChallengesPage() {
-  return <ChallengesBrowser />;
+  return <GalaxyBrowser />;
 }

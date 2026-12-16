@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/components/auth/auth-provider';
+import { useLocale } from '@/components/i18n/locale-provider';
 import { getSubmissionStatusMeta } from '@/components/submission/status';
 import { TestResultsList } from '@/components/submission/test-results';
 import { Badge } from '@/components/ui/badge';
@@ -80,13 +81,16 @@ type RunStatus = 'idle' | 'running' | 'finished' | 'error';
 
 export function ChallengeWorkspace({
   challenge,
+  locked = false,
   variants,
 }: {
   challenge: ChallengeDetail;
+  locked?: boolean;
   variants: ChallengeSummary[];
 }) {
   const router = useRouter();
   const { authFetch } = useAuth();
+  const { messages } = useLocale();
 
   const [code, setCode] = useState(challenge.starterCode);
   const [runStatus, setRunStatus] = useState<RunStatus>('idle');
@@ -340,7 +344,7 @@ export function ChallengeWorkspace({
 
           <Button
             className="h-9"
-            disabled={!code.trim() || submitting || isRunning}
+            disabled={!code.trim() || submitting || isRunning || locked}
             onClick={() => {
               void handleSubmit();
             }}
@@ -375,6 +379,12 @@ export function ChallengeWorkspace({
             value={code}
           />
         </div>
+
+        {locked ? (
+          <output className="flex items-start gap-2 rounded-lg border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-sm text-amber-200">
+            {messages.galaxy.lockedNotice}
+          </output>
+        ) : null}
 
         <p className="text-xs text-slate-500">
           Run Code uses the public tests only. Submit grades every test.

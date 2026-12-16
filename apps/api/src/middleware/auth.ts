@@ -3,6 +3,33 @@ import { type JwtPayload, verifyAccessToken } from '../lib/jwt';
 import { getLocalUser } from '../lib/localMode';
 import type { AppEnv } from '../types';
 
+/**
+ * Attaches the user when a valid session (or local mode) is present, but
+ * never rejects: guests simply continue without `user`. Used by the public
+ * challenge catalog to optionally include per-user progress.
+ */
+export async function optionalAuthMiddleware(c: Context<AppEnv>, next: Next) {
+  const localUser = getLocalUser();
+  if (localUser) {
+    c.set('user', {
+      userId: localUser.id,
+      email: localUser.email,
+      role: localUser.role,
+    });
+    return next();
+  }
+
+  const authHeader = c.req.header('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    try {
+      c.set('user', verifyAccessToken(authHeader.substring(7)));
+    } catch {
+      // Invalid/expired token on a public route: treat as guest.
+    }
+  }
+  return next();
+}
+
 export async function authMiddleware(c: Context<AppEnv>, next: Next) {
   const localUser = getLocalUser();
 
