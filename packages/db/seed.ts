@@ -100,28 +100,6 @@ const nums = input.nums;
 const target = input.target;
 const result = twoSum(nums, target);
 console.log(JSON.stringify(result));`,
-      Python: `def twoSum(nums, target):
-    # Your code here
-    pass
-
-import json
-import sys
-
-input_data = json.load(sys.stdin)
-nums = input_data["nums"]
-target = input_data["target"]
-result = twoSum(nums, target)
-print(json.dumps(result))`,
-      TypeScript: `function twoSum(nums: number[], target: number): number[] {
-  // Your code here
-  return [];
-}
-
-const input = JSON.parse(require('fs').readFileSync('/tmp/input.txt', 'utf-8'));
-const nums: number[] = input.nums;
-const target: number = input.target;
-const result: number[] = twoSum(nums, target);
-console.log(JSON.stringify(result));`,
     },
     testCases: [
       {
@@ -182,10 +160,6 @@ Hello, World!
     starterCodeMap: {
       JavaScript: `// Your code here
 console.log("Hello, World!");`,
-      Python: `# Your code here
-print("Hello, World!")`,
-      TypeScript: `// Your code here
-console.log("Hello, World!");`,
     },
     testCases: [
       { input: '{}', expectedOutput: 'Hello, World!', isPublic: true },
@@ -204,14 +178,16 @@ Hello, World!
 **Constraints:**
 - No input
 - Output must match exactly (including capitalization and punctuation)`,
-    difficulty: 'EASY',
+    difficulty: 'VERY_EASY',
+    order: 1,
     languageName: 'TypeScript',
     timeLimitMs: 2000,
     memoryLimitMb: 128,
     outputLimitBytes: 1048576,
     starterCodeMap: {
-      TypeScript: `// Your code here
-console.log("Hello, World!");`,
+      TypeScript: `// Imprime "Hello, World!" en la consola
+// TODO: tu codigo aqui
+`,
     },
     testCases: [
       { input: '{}', expectedOutput: 'Hello, World!', isPublic: true },
@@ -252,25 +228,6 @@ Output: ["h","a","n","n","a","H"]
 
 const input = JSON.parse(require('fs').readFileSync('/tmp/input.txt', 'utf-8'));
 const s = input.s;
-reverseString(s);
-console.log(JSON.stringify(s));`,
-      Python: `def reverseString(s):
-    # Your code here
-    pass
-
-import json
-import sys
-
-input_data = json.load(sys.stdin)
-s = input_data["s"]
-reverseString(s)
-print(json.dumps(s))`,
-      TypeScript: `function reverseString(s: string[]): void {
-  // Your code here
-}
-
-const input = JSON.parse(require('fs').readFileSync('/tmp/input.txt', 'utf-8'));
-const s: string[] = input.s;
 reverseString(s);
 console.log(JSON.stringify(s));`,
     },
@@ -344,26 +301,6 @@ const input = JSON.parse(require('fs').readFileSync('/tmp/input.txt', 'utf-8'));
 const s = input.s;
 const result = isValid(s);
 console.log(JSON.stringify(result));`,
-      Python: `def isValid(s):
-    # Your code here
-    pass
-
-import json
-import sys
-
-input_data = json.load(sys.stdin)
-s = input_data["s"]
-result = isValid(s)
-print(json.dumps(result))`,
-      TypeScript: `function isValid(s: string): boolean {
-  // Your code here
-  return false;
-}
-
-const input = JSON.parse(require('fs').readFileSync('/tmp/input.txt', 'utf-8'));
-const s: string = input.s;
-const result: boolean = isValid(s);
-console.log(JSON.stringify(result));`,
     },
     testCases: [
       { input: '{"s":"()"}', expectedOutput: 'true', isPublic: true },
@@ -416,28 +353,6 @@ const input = JSON.parse(require('fs').readFileSync('/tmp/input.txt', 'utf-8'));
 const nums = input.nums;
 const target = input.target;
 const result = search(nums, target);
-console.log(JSON.stringify(result));`,
-      Python: `def search(nums, target):
-    # Your code here
-    pass
-
-import json
-import sys
-
-input_data = json.load(sys.stdin)
-nums = input_data["nums"]
-target = input_data["target"]
-result = search(nums, target)
-print(json.dumps(result))`,
-      TypeScript: `function search(nums: number[], target: number): number {
-  // Your code here
-  return -1;
-}
-
-const input = JSON.parse(require('fs').readFileSync('/tmp/input.txt', 'utf-8'));
-const nums: number[] = input.nums;
-const target: number = input.target;
-const result: number = search(nums, target);
 console.log(JSON.stringify(result));`,
     },
     testCases: [
@@ -783,6 +698,330 @@ import sys
 data = json.load(sys.stdin)
 result = shortest_paths(data["nodes"], data["edges"], data["source"])
 print(json.dumps(result, separators=(",", ":")))
+`,
+    },
+    testCases: [
+      {
+        input: '{"nodes":["A","B"],"edges":[["A","B",4]],"source":"A"}',
+        expectedOutput: '[["A",0],["B",4]]',
+        isPublic: true,
+      },
+      {
+        input: '{"nodes":["A"],"edges":[],"source":"A"}',
+        expectedOutput: '[["A",0]]',
+        isPublic: true,
+      },
+      {
+        input: '{"nodes":["A","B"],"edges":[],"source":"A"}',
+        expectedOutput: '[["A",0],["B",-1]]',
+        isPublic: true,
+      },
+      {
+        input:
+          '{"nodes":["A","B","C"],"edges":[["A","B",1],["B","C",2],["A","C",5]],"source":"A"}',
+        expectedOutput: '[["A",0],["B",1],["C",3]]',
+        isPublic: false,
+      },
+      {
+        input:
+          '{"nodes":["C","A","B"],"edges":[["A","B",2],["B","C",2]],"source":"B"}',
+        expectedOutput: '[["A",2],["B",0],["C",2]]',
+        isPublic: false,
+      },
+      {
+        input: '{"nodes":["A","B","C","D"],"edges":[["A","B",1]],"source":"A"}',
+        expectedOutput: '[["A",0],["B",1],["C",-1],["D",-1]]',
+        isPublic: false,
+      },
+      {
+        input:
+          '{"nodes":["A","B"],"edges":[["A","B",7],["A","B",3]],"source":"A"}',
+        expectedOutput: '[["A",0],["B",3]]',
+        isPublic: false,
+      },
+    ],
+  },
+  {
+    title: 'Even or Odd',
+    description: `Given an integer \`n\`, return \`true\` if it is even and \`false\` otherwise.
+
+**Example:**
+\`\`\`
+Input: {"n": 7}
+Output: false
+\`\`\`
+
+**Constraints:**
+- \`-10^9 <= n <= 10^9\``,
+    difficulty: 'EASY',
+    order: 1,
+    languageName: 'TypeScript',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      TypeScript: `function isEven(n: number): boolean {
+  // TODO: decide si n es par
+  return false;
+}
+
+import { readFileSync } from 'node:fs';
+
+const input = JSON.parse(readFileSync('/tmp/input.txt', 'utf-8')) as { n: number };
+console.log(JSON.stringify(isEven(input.n)));
+`,
+    },
+    testCases: [
+      { input: '{"n":7}', expectedOutput: 'false', isPublic: true },
+      { input: '{"n":10}', expectedOutput: 'true', isPublic: true },
+      { input: '{"n":0}', expectedOutput: 'true', isPublic: true },
+      { input: '{"n":-3}', expectedOutput: 'false', isPublic: false },
+      { input: '{"n":-4}', expectedOutput: 'true', isPublic: false },
+      { input: '{"n":1}', expectedOutput: 'false', isPublic: false },
+      { input: '{"n":1000000000}', expectedOutput: 'true', isPublic: false },
+    ],
+  },
+  {
+    title: 'Filter by Target',
+    description: `Given a list of integers \`nums\` and an integer \`target\`, return the values of \`nums\` that are greater than \`target\`, preserving their original order.
+
+**Example:**
+\`\`\`
+Input: {"nums":[1,5,3,9],"target":4}
+Output: [5,9]
+\`\`\`
+
+**Constraints:**
+- \`0 <= nums.length <= 10^4\`
+- Values greater than \`target\` only (strictly greater)`,
+    difficulty: 'MEDIUM',
+    order: 1,
+    languageName: 'TypeScript',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      TypeScript: `function filterAbove(nums: number[], target: number): number[] {
+  // TODO: conserva solo los valores > target
+  return [];
+}
+
+import { readFileSync } from 'node:fs';
+
+const input = JSON.parse(readFileSync('/tmp/input.txt', 'utf-8')) as { nums: number[]; target: number };
+console.log(JSON.stringify(filterAbove(input.nums, input.target)));
+`,
+    },
+    testCases: [
+      {
+        input: '{"nums":[1,5,3,9],"target":4}',
+        expectedOutput: '[5,9]',
+        isPublic: true,
+      },
+      { input: '{"nums":[],"target":0}', expectedOutput: '[]', isPublic: true },
+      {
+        input: '{"nums":[4,4,5],"target":4}',
+        expectedOutput: '[5]',
+        isPublic: true,
+      },
+      {
+        input: '{"nums":[-1,-5,0],"target":-3}',
+        expectedOutput: '[-1,0]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[10,2,8],"target":2}',
+        expectedOutput: '[10,8]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[1,2,3],"target":3}',
+        expectedOutput: '[]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[7],"target":6}',
+        expectedOutput: '[7]',
+        isPublic: false,
+      },
+    ],
+  },
+  {
+    title: 'Two Sum',
+    description: `Given an array of integers \`nums\` and an integer \`target\`, return the indices of the two numbers that add up to \`target\`. Return them in ascending order.
+
+You may assume exactly one solution exists and you may not use the same element twice.
+
+**Example:**
+\`\`\`
+Input: {"nums":[2,7,11,15],"target":9}
+Output: [0,1]
+\`\`\`
+
+**Constraints:**
+- \`2 <= nums.length <= 10^4\`
+- Exactly one valid answer exists`,
+    difficulty: 'ADVANCED',
+    order: 1,
+    languageName: 'TypeScript',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      TypeScript: `function twoSum(nums: number[], target: number): number[] {
+  // TODO: usa un Map valor -> indice ya visto
+  return [];
+}
+
+import { readFileSync } from 'node:fs';
+
+const input = JSON.parse(readFileSync('/tmp/input.txt', 'utf-8')) as { nums: number[]; target: number };
+console.log(JSON.stringify(twoSum(input.nums, input.target)));
+`,
+    },
+    testCases: [
+      {
+        input: '{"nums":[2,7,11,15],"target":9}',
+        expectedOutput: '[0,1]',
+        isPublic: true,
+      },
+      {
+        input: '{"nums":[3,2,4],"target":6}',
+        expectedOutput: '[1,2]',
+        isPublic: true,
+      },
+      {
+        input: '{"nums":[3,3],"target":6}',
+        expectedOutput: '[0,1]',
+        isPublic: true,
+      },
+      {
+        input: '{"nums":[-1,-2,-3,-4,-5],"target":-8}',
+        expectedOutput: '[2,4]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[1,2,3,4,5],"target":9}',
+        expectedOutput: '[3,4]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[0,4,3,0],"target":0}',
+        expectedOutput: '[0,3]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[-3,4,3,90],"target":0}',
+        expectedOutput: '[0,2]',
+        isPublic: false,
+      },
+    ],
+  },
+  {
+    title: 'Merge Intervals',
+    description: `Given a list of intervals \`intervals\`, where each element is \`[start, end]\`, merge all overlapping intervals and return the list of non-overlapping intervals sorted by start.
+
+**Example:**
+\`\`\`
+Input: {"intervals":[[1,3],[2,6],[8,10]]}
+Output: [[1,6],[8,10]]
+\`\`\`
+
+**Constraints:**
+- \`0 <= intervals.length <= 10^4\`
+- \`0 <= start <= end <= 10^4\``,
+    difficulty: 'HARD',
+    order: 1,
+    languageName: 'TypeScript',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      TypeScript: `function mergeIntervals(intervals: number[][]): number[][] {
+  // TODO: ordena por inicio y funde los que se solapan
+  return [];
+}
+
+import { readFileSync } from 'node:fs';
+
+const input = JSON.parse(readFileSync('/tmp/input.txt', 'utf-8')) as { intervals: number[][] };
+console.log(JSON.stringify(mergeIntervals(input.intervals)));
+`,
+    },
+    testCases: [
+      {
+        input: '{"intervals":[[1,3],[2,6],[8,10]]}',
+        expectedOutput: '[[1,6],[8,10]]',
+        isPublic: true,
+      },
+      {
+        input: '{"intervals":[[1,4],[4,5]]}',
+        expectedOutput: '[[1,5]]',
+        isPublic: true,
+      },
+      { input: '{"intervals":[]}', expectedOutput: '[]', isPublic: true },
+      {
+        input: '{"intervals":[[5,7],[1,3],[2,4]]}',
+        expectedOutput: '[[1,4],[5,7]]',
+        isPublic: false,
+      },
+      {
+        input: '{"intervals":[[1,10],[2,3],[4,5]]}',
+        expectedOutput: '[[1,10]]',
+        isPublic: false,
+      },
+      {
+        input: '{"intervals":[[3,3],[1,2]]}',
+        expectedOutput: '[[1,2],[3,3]]',
+        isPublic: false,
+      },
+      {
+        input: '{"intervals":[[1,2],[3,4],[5,6]]}',
+        expectedOutput: '[[1,2],[3,4],[5,6]]',
+        isPublic: false,
+      },
+    ],
+  },
+  {
+    title: 'Shortest Paths',
+    description: `Given a weighted undirected graph as \`nodes\` and \`edges\` (each edge is \`[u, v, weight]\`), compute the shortest distance from \`source\` to every node with Dijkstra's algorithm.
+
+Return a list of \`[node, distance]\` pairs sorted by node name. Unreachable nodes get distance \`-1\`.
+
+**Example:**
+\`\`\`
+Input: {"nodes":["A","B"],"edges":[["A","B",4]],"source":"A"}
+Output: [["A",0],["B",4]]
+\`\`\`
+
+**Constraints:**
+- \`1 <= nodes.length <= 10^3\`
+- \`0 <= edges.length <= 10^4\`, weights >= 1
+- \`source\` is one of the nodes`,
+    difficulty: 'EXPERT',
+    order: 1,
+    languageName: 'TypeScript',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      TypeScript: `function shortestPaths(
+  nodes: string[],
+  edges: [string, string, number][],
+  source: string
+): [string, number][] {
+  // TODO: Dijkstra con una cola de prioridad simple
+  return [];
+}
+
+import { readFileSync } from 'node:fs';
+
+const input = JSON.parse(readFileSync('/tmp/input.txt', 'utf-8')) as {
+  nodes: string[];
+  edges: [string, string, number][];
+  source: string;
+};
+console.log(JSON.stringify(shortestPaths(input.nodes, input.edges, input.source)));
 `,
     },
     testCases: [
