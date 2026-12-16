@@ -6,11 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useChallenges } from '@/hooks/use-challenges';
-import { SLUG_TO_LANGUAGE, ZONE_ORDER, zoneName } from '@/lib/galaxy';
+import {
+  SLUG_TO_LANGUAGE,
+  ZONE_ORDER,
+  findPlanet,
+  zoneName,
+} from '@/lib/galaxy';
 import { ArrowLeft, CheckCircle2, Lock, Search, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { getDifficultyMeta } from './difficulty';
+import { PlanetOrb } from './planet-orb';
 
 export function PlanetBrowser({ slug }: { slug: string }) {
   const { challenges } = useChallenges();
@@ -62,9 +68,20 @@ export function PlanetBrowser({ slug }: { slug: string }) {
             {t.backToGalaxy}
           </Link>
         </Button>
-        <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-          {languageName}
-        </h1>
+        <div className="flex items-center gap-4">
+          <PlanetOrb
+            className="size-16 shrink-0 animate-float"
+            color={findPlanet(slug)?.color}
+          />
+          <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+            {languageName}
+            {findPlanet(slug)?.alias ? (
+              <span className="ml-3 text-lg font-normal text-slate-500">
+                · {findPlanet(slug)?.alias}
+              </span>
+            ) : null}
+          </h1>
+        </div>
         <p className="mt-2 text-slate-400">
           {planetChallenges.filter((c) => c.completed).length}/
           {planetChallenges.length} {t.planetProgress}

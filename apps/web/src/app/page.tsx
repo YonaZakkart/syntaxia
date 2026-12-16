@@ -9,7 +9,7 @@ export default function HomePage() {
   const steps = landing.steps;
 
   return (
-    <main className="relative overflow-hidden">
+    <main className="nebula-bg relative overflow-hidden">
       <div
         aria-hidden
         className="bg-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[46rem] opacity-70"
@@ -17,6 +17,12 @@ export default function HomePage() {
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[46rem] bg-[radial-gradient(circle_at_top,rgba(52,211,153,0.18),transparent_55%)]"
+      />
+      <img
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[42rem] w-full object-cover opacity-70"
+        src="/space/starfield.svg"
       />
 
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
@@ -116,6 +122,12 @@ export default function HomePage() {
         </div>
 
         <div className="relative">
+          <img
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute -top-12 -right-3 z-10 hidden w-16 select-none md:block"
+            src="/space/rocket.svg"
+          />
           <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-br from-brand/20 via-cyan-400/10 to-transparent blur-2xl" />
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-panel/90 shadow-2xl shadow-emerald-950/60 backdrop-blur">
             <div className="flex items-center gap-2 border-b border-white/5 px-4 py-3">

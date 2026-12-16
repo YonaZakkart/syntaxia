@@ -117,9 +117,64 @@ body {
   background-size: 48px 48px;
 }
 
+/* Space theme (v1.3): nebula gradients and CSS starfields over the deep-space
+   navy surface. Galaxy proper names stay English (lib/galaxy.ts). */
+.nebula-bg {
+  background: radial-gradient(
+      ellipse 60% 45% at 12% 0%,
+      rgb(124 58 237 / 24%),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 88% 18%,
+      rgb(14 165 233 / 16%),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 50% 110%,
+      rgb(52 211 153 / 10%),
+      transparent 70%
+    ), var(--color-surface);
+}
+
+.space-shell-bg {
+  background-image: radial-gradient(
+      1px 1px at 24px 38px,
+      rgb(226 232 240 / 55%),
+      transparent
+    ),
+    radial-gradient(
+      1.5px 1.5px at 130px 90px,
+      rgb(226 232 240 / 40%),
+      transparent
+    ),
+    radial-gradient(1px 1px at 210px 160px, rgb(165 180 252 / 45%), transparent),
+    radial-gradient(1px 1px at 70px 190px, rgb(226 232 240 / 35%), transparent),
+    linear-gradient(180deg, #020617 0%, #050816 45%, #020617 100%);
+  background-size: 260px 260px, 320px 320px, 380px 380px, 300px 300px, 100% 100%;
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-float {
+  animation: float-y 5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .animate-float {
+    animation: none;
   }
 }
 

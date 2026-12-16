@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160" role="img" aria-label="">
+  <style>
+    .ship { animation: hover 3.2s ease-in-out infinite; }
+    .flame { animation: flick 0.5s ease-in-out infinite alternate; transform-origin: 60px 118px; }
+    @keyframes hover { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+    @keyframes flick { from { transform: scaleY(.8); opacity: .75; } to { transform: scaleY(1.25); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <g class="ship">
+    <path class="flame" d="M60 118 C50 132 52 146 60 156 C68 146 70 132 60 118Z" fill="#fb923c"/>
+    <path d="M52 118 C56 128 64 128 68 118 C64 124 56 124 52 118Z" fill="#fde68a"/>
+    <path d="M60 8 C78 24 84 48 80 78 L40 78 C36 48 42 24 60 8Z" fill="#e2e8f0"/>
+    <path d="M60 8 C70 18 76 32 78 48 L42 48 C44 32 50 18 60 8Z" fill="#94a3b8" opacity=".35"/>
+    <path d="M40 78 L22 104 L40 100Z" fill="#ef4444"/>
+    <path d="M80 78 L98 104 L80 100Z" fill="#ef4444"/>
+    <circle cx="60" cy="58" r="11" fill="#38bdf8"/>
+    <circle cx="60" cy="58" r="11" fill="none" stroke="#0369a1" stroke-width="3"/>
+    <circle cx="56" cy="54" r="3.5" fill="#e0f2fe"/>
+    <rect x="48" y="90" width="24" height="28" rx="5" fill="#64748b"/>
+    <rect x="48" y="90" width="24" height="8" rx="4" fill="#f59e0b"/>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="">
+  <style>
+    .orbit { animation: spin 11s linear infinite; transform-origin: 120px 120px; }
+    .float { animation: floaty 5s ease-in-out infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <defs>
+    <radialGradient id="p" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#a78bfa"/>
+      <stop offset="55%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </radialGradient>
+  </defs>
+  <circle cx="36" cy="44" r="2" fill="#e2e8f0" opacity=".7"/>
+  <circle cx="205" cy="60" r="1.6" fill="#e2e8f0" opacity=".5"/>
+  <circle cx="196" cy="190" r="2" fill="#e2e8f0" opacity=".6"/>
+  <g class="float">
+    <ellipse cx="120" cy="128" rx="96" ry="26" fill="none" stroke="#67e8f9" stroke-opacity=".55" stroke-width="3" transform="rotate(-14 120 120)"/>
+    <circle cx="120" cy="120" r="54" fill="url(#p)"/>
+    <ellipse cx="102" cy="102" rx="16" ry="9" fill="#c4b5fd" opacity=".55" transform="rotate(-24 102 102)"/>
+    <ellipse cx="134" cy="134" rx="11" ry="6" fill="#312e81" opacity=".5" transform="rotate(-24 134 134)"/>
+    <ellipse cx="120" cy="128" rx="96" ry="26" fill="none" stroke="#a5f3fc" stroke-opacity=".28" stroke-width="1.5" stroke-dasharray="140 470" transform="rotate(-14 120 120)"/>
+  </g>
+  <g class="orbit">
+    <circle cx="216" cy="120" r="7" fill="#34d399"/>
+    <circle cx="216" cy="120" r="12" fill="none" stroke="#34d399" stroke-opacity=".45" stroke-width="1.5"/>
+  </g>
+</svg>

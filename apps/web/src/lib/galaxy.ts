@@ -17,6 +17,8 @@ export interface Planet {
   languageName: string;
   slug: string;
   alias: string;
+  /** Accent hue for the planet orb artwork. */
+  color: string;
 }
 
 export interface Universe {
@@ -30,15 +32,30 @@ export const UNIVERSES: Universe[] = [
     id: 'cradle',
     name: 'Cradle Nebula',
     planets: [
-      { languageName: 'Python', slug: 'python', alias: 'Pythara' },
-      { languageName: 'JavaScript', slug: 'javascript', alias: 'Javora' },
+      {
+        languageName: 'Python',
+        slug: 'python',
+        alias: 'Pythara',
+        color: '#38bdf8',
+      },
+      {
+        languageName: 'JavaScript',
+        slug: 'javascript',
+        alias: 'Javora',
+        color: '#facc15',
+      },
     ],
   },
   {
     id: 'typed',
     name: 'Typed Constellation',
     planets: [
-      { languageName: 'TypeScript', slug: 'typescript', alias: 'Ferrum Prime' },
+      {
+        languageName: 'TypeScript',
+        slug: 'typescript',
+        alias: 'Ferrum Prime',
+        color: '#818cf8',
+      },
     ],
   },
 ];
@@ -50,6 +67,10 @@ export const LANGUAGE_SLUGS: Record<string, string> = Object.fromEntries(
 export const SLUG_TO_LANGUAGE: Record<string, string> = Object.fromEntries(
   UNIVERSES.flatMap((u) => u.planets.map((p) => [p.slug, p.languageName]))
 );
+
+export function findPlanet(slug: string): Planet | undefined {
+  return UNIVERSES.flatMap((u) => u.planets).find((p) => p.slug === slug);
+}
 
 export function slugForLanguage(languageName: string): string {
   return (

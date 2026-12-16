@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useChallenges } from '@/hooks/use-challenges';
 import { UNIVERSES, slugForLanguage } from '@/lib/galaxy';
-import { AlertTriangle, Lock, RefreshCw, Rocket } from 'lucide-react';
+import { AlertTriangle, Lock, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
+import { PlanetOrb } from './planet-orb';
 
 export function GalaxyBrowser() {
   const { challenges, status, error, reload } = useChallenges();
@@ -30,7 +31,13 @@ export function GalaxyBrowser() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="relative space-y-8">
+      <img
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute top-20 right-0 hidden w-44 opacity-70 lg:block"
+        src="/space/planet-orbit.svg"
+      />
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -100,6 +107,7 @@ export function GalaxyBrowser() {
                 {universe.planets.map((planet) => (
                   <PlanetCard
                     challenges={byLanguage.get(planet.languageName) ?? []}
+                    color={planet.color}
                     key={planet.slug}
                     languageName={planet.languageName}
                     alias={planet.alias}
@@ -136,11 +144,13 @@ export function GalaxyBrowser() {
 function PlanetCard({
   alias,
   challenges,
+  color,
   languageName,
   slug,
 }: {
   alias?: string;
   challenges: { completed?: boolean; unlocked?: boolean }[];
+  color?: string;
   languageName: string;
   slug: string;
 }) {
@@ -153,9 +163,7 @@ function PlanetCard({
   const content = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <span className="grid size-10 place-items-center rounded-xl border border-brand/20 bg-brand/10 text-brand">
-          <Rocket aria-hidden className="size-5" />
-        </span>
+        <PlanetOrb className="size-12 animate-float" color={color} />
         {locked ? (
           <Badge className="border-white/10 text-slate-300" variant="outline">
             <Lock aria-hidden className="size-3" />
