@@ -44,6 +44,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
   const { challenge, status, error, reload } = useChallenge(challengeId);
   const { challenges } = useChallenges();
   const { messages } = useLocale();
+  const t = messages.challenge;
 
   if (status === 'loading') return <DetailSkeleton />;
   if (status === 'not-found') return <NotFoundState />;
@@ -51,7 +52,10 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
     return <ErrorState message={error} onRetry={reload} />;
   }
 
-  const difficulty = getDifficultyMeta(challenge.difficulty);
+  const difficulty = getDifficultyMeta(
+    challenge.difficulty,
+    messages.difficulty
+  );
   const publicTests = challenge.testCases.filter(
     (testCase) => testCase.isPublic
   );
@@ -89,7 +93,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
           <Button asChild className="h-10 shrink-0" size="sm" variant="outline">
             <Link href={`/submissions?challengeId=${challenge.id}`}>
               <ListChecks aria-hidden className="size-4" />
-              My submissions
+              {t.mySubmissions}
             </Link>
           </Button>
         </div>
@@ -99,7 +103,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
         <div className="space-y-6">
           <Card className="border-white/5 bg-white/[0.03]">
             <CardHeader>
-              <CardTitle className="text-base">Statement</CardTitle>
+              <CardTitle className="text-base">{t.statement}</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-300">
@@ -117,17 +121,12 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
 
           <Card className="border-white/5 bg-white/[0.03]">
             <CardHeader>
-              <CardTitle className="text-base">Public tests</CardTitle>
-              <CardDescription>
-                Only the cases you can use while practicing. Hidden tests grade
-                the final submission.
-              </CardDescription>
+              <CardTitle className="text-base">{t.publicTests}</CardTitle>
+              <CardDescription>{t.publicTestsDesc}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {publicTests.length === 0 ? (
-                <p className="text-sm text-slate-400">
-                  This challenge has no public tests.
-                </p>
+                <p className="text-sm text-slate-400">{t.noPublicTests}</p>
               ) : (
                 publicTests.map((testCase, index) => (
                   <div
@@ -135,18 +134,18 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
                     key={testCase.id}
                   >
                     <p className="font-mono text-[11px] tracking-[0.2em] text-slate-500 uppercase">
-                      Case {index + 1}
+                      {t.caseWord} {index + 1}
                     </p>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <div>
-                        <p className="text-xs text-slate-500">Input</p>
+                        <p className="text-xs text-slate-500">{t.input}</p>
                         <pre className="mt-1 overflow-x-auto font-mono text-xs leading-5 text-slate-300">
                           {testCase.input}
                         </pre>
                       </div>
                       <div>
                         <p className="text-xs text-slate-500">
-                          Expected output
+                          {t.expectedOutput}
                         </p>
                         <pre className="mt-1 overflow-x-auto font-mono text-xs leading-5 text-emerald-300">
                           {testCase.expectedOutput}
@@ -163,22 +162,22 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
         <div className="space-y-6">
           <Card className="border-white/5 bg-white/[0.03]">
             <CardHeader>
-              <CardTitle className="text-base">Limits</CardTitle>
+              <CardTitle className="text-base">{t.limits}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <LimitRow
                 icon={Clock}
-                label="Time"
+                label={t.time}
                 value={`${challenge.limits.timeLimitMs} ms`}
               />
               <LimitRow
                 icon={Cpu}
-                label="Memory"
+                label={t.memory}
                 value={`${challenge.limits.memoryLimitMb} MB`}
               />
               <LimitRow
                 icon={FileOutput}
-                label="Output"
+                label={t.output}
                 value={formatBytes(challenge.limits.outputLimitBytes)}
               />
             </CardContent>
@@ -186,19 +185,19 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
 
           <Card className="border-white/5 bg-white/[0.03]">
             <CardHeader>
-              <CardTitle className="text-base">Environment</CardTitle>
+              <CardTitle className="text-base">{t.environment}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-slate-400">
               <p>
-                <span className="text-slate-500">Language:</span>{' '}
+                <span className="text-slate-500">{t.language}:</span>{' '}
                 {challenge.language.name}
               </p>
               <p>
-                <span className="text-slate-500">Version:</span>{' '}
+                <span className="text-slate-500">{t.version}:</span>{' '}
                 {challenge.language.version}
               </p>
               <p className="break-all">
-                <span className="text-slate-500">Image:</span>{' '}
+                <span className="text-slate-500">{t.image}:</span>{' '}
                 <code className="font-mono text-xs text-slate-300">
                   {challenge.language.dockerImage}
                 </code>
@@ -251,6 +250,8 @@ function DetailSkeleton() {
 }
 
 function NotFoundState() {
+  const { messages } = useLocale();
+  const t = messages.challenge;
   return (
     <Card className="border-dashed border-white/10 bg-transparent">
       <CardContent className="flex flex-col items-center gap-4 px-6 py-16 text-center">
@@ -258,15 +259,13 @@ function NotFoundState() {
           <AlertTriangle aria-hidden className="size-5" />
         </span>
         <div>
-          <p className="text-lg font-semibold">Challenge not found</p>
-          <p className="mt-1 text-sm text-slate-400">
-            The link may be outdated or the challenge was removed.
-          </p>
+          <p className="text-lg font-semibold">{t.notFoundTitle}</p>
+          <p className="mt-1 text-sm text-slate-400">{t.notFoundText}</p>
         </div>
         <Button asChild variant="outline">
           <Link href="/challenges">
             <ArrowLeft aria-hidden className="size-4" />
-            Back to challenges
+            {t.backToChallenges}
           </Link>
         </Button>
       </CardContent>
@@ -281,6 +280,8 @@ function ErrorState({
   message: string | null;
   onRetry: () => Promise<void>;
 }) {
+  const { messages } = useLocale();
+  const t = messages.challenge;
   return (
     <Card className="border-rose-400/20 bg-rose-400/5">
       <CardContent className="flex flex-col items-center gap-4 px-6 py-16 text-center">
@@ -288,10 +289,8 @@ function ErrorState({
           <AlertTriangle aria-hidden className="size-5" />
         </span>
         <div>
-          <p className="text-lg font-semibold">Could not load the challenge</p>
-          <p className="mt-1 text-sm text-slate-400">
-            {message ?? 'Try again in a moment.'}
-          </p>
+          <p className="text-lg font-semibold">{t.loadErrorTitle}</p>
+          <p className="mt-1 text-sm text-slate-400">{message ?? t.tryAgain}</p>
         </div>
         <Button
           onClick={() => {
@@ -300,7 +299,7 @@ function ErrorState({
           variant="outline"
         >
           <RefreshCw aria-hidden className="size-4" />
-          Retry
+          {t.retry}
         </Button>
       </CardContent>
     </Card>

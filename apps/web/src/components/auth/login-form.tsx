@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '@/components/i18n/locale-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,10 +11,12 @@ import { z } from 'zod';
 import { AuthCard } from './auth-card';
 import { useAuth } from './auth-provider';
 
-const loginSchema = z.object({
-  email: z.string().trim().email('Enter a valid email'),
-  password: z.string().min(1, 'Password is required'),
-});
+function makeLoginSchema(t: typeof import('@/messages/en').en.auth) {
+  return z.object({
+    email: z.string().trim().email(t.invalidEmail),
+    password: z.string().min(1, t.passwordRequired),
+  });
+}
 
 type FieldErrors = {
   email?: string;
@@ -22,6 +25,9 @@ type FieldErrors = {
 
 export function LoginForm() {
   const { login, status } = useAuth();
+  const { messages } = useLocale();
+  const t = messages.auth;
+  const loginSchema = makeLoginSchema(t);
   const router = useRouter();
 
   const [email, setEmail] = useState('');
@@ -56,9 +62,7 @@ export function LoginForm() {
       await login(parsed.data);
       router.replace('/challenges');
     } catch (error) {
-      setServerError(
-        error instanceof Error ? error.message : 'Unable to sign in'
-      );
+      setServerError(error instanceof Error ? error.message : t.unableSignIn);
     } finally {
       setSubmitting(false);
     }
@@ -66,19 +70,19 @@ export function LoginForm() {
 
   return (
     <AuthCard
-      description="Sign in to continue practicing and keep your submission history."
+      description={t.loginDescription}
       footer={
         <>
-          New here?{' '}
+          {t.loginFooterNew}{' '}
           <Link
             className="font-medium text-brand transition hover:text-emerald-300"
             href="/register"
           >
-            Create an account
+            {t.loginFooterLink}
           </Link>
         </>
       }
-      title="Welcome back"
+      title={t.loginTitle}
     >
       <form className="space-y-5" noValidate onSubmit={handleSubmit}>
         {serverError ? (
@@ -91,7 +95,7 @@ export function LoginForm() {
         ) : null}
 
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t.email}</Label>
           <Input
             aria-describedby={errors.email ? 'email-error' : undefined}
             aria-invalid={Boolean(errors.email)}
@@ -111,7 +115,7 @@ export function LoginForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t.password}</Label>
           <Input
             aria-describedby={errors.password ? 'password-error' : undefined}
             aria-invalid={Boolean(errors.password)}
@@ -131,7 +135,7 @@ export function LoginForm() {
         </div>
 
         <Button className="h-11 w-full" disabled={submitting} type="submit">
-          {submitting ? 'Signing in…' : 'Sign in'}
+          {submitting ? t.loginSubmitting : t.loginSubmit}
         </Button>
       </form>
     </AuthCard>

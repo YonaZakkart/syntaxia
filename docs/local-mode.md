@@ -67,6 +67,20 @@ Never expose this API on a network interface or behind a public proxy while the
 mode is enabled. If you need remote access, turn the mode off and use the normal
 authentication flow, or put the whole machine behind a trusted VPN.
 
+## Profile, language and progression
+
+On first use the web asks for a display name (required, suggested default
+`LocalUser`) before entering the workspace. The profile also stores an
+optional avatar photo, a self-declared level per language and the interface
+language (`en`/`es`, switchable in the landing header or the profile), all in
+the local PostgreSQL database — nothing is kept only in the browser. Challenge
+statements remain in English.
+
+Progress is derived from submissions: a challenge unlocks the next one in its
+planet, completing a planet's first zone unlocks the next planet, and the
+first passing submission per challenge grants EXP toward your level (see
+[architecture.md](architecture.md)).
+
 ## Resetting the local user
 
 To start with a clean identity, change `SINGLE_USER_EMAIL` to a new address; the

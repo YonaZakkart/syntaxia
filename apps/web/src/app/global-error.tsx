@@ -1,7 +1,9 @@
 'use client';
 
 import { reportClientError } from '@/lib/report-error';
-import { useEffect } from 'react';
+import { en } from '@/messages/en';
+import { es } from '@/messages/es';
+import { useEffect, useState } from 'react';
 
 export default function GlobalError({
   error,
@@ -10,6 +12,22 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // This boundary replaces the root layout (no LocaleProvider), so detect
+  // the stored locale directly.
+  const [locale, setLocale] = useState<'en' | 'es'>('en');
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('syntaxia.locale');
+      if (saved === 'es' || saved === 'en') setLocale(saved);
+      else if (window.navigator.language.toLowerCase().startsWith('es')) {
+        setLocale('es');
+      }
+    } catch {
+      // Keep English defaults.
+    }
+  }, []);
+  const t = (locale === 'es' ? es : en).errors;
+
   useEffect(() => {
     reportClientError({
       message: error.message,
@@ -19,7 +37,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body
         style={{
           backgroundColor: '#020617',
@@ -38,7 +56,7 @@ export default function GlobalError({
           }}
         >
           <div style={{ maxWidth: '28rem', textAlign: 'center' }}>
-            <h1 style={{ fontSize: '1.5rem', margin: 0 }}>Application error</h1>
+            <h1 style={{ fontSize: '1.5rem', margin: 0 }}>{t.globalTitle}</h1>
             <p
               style={{
                 color: '#94a3b8',
@@ -47,7 +65,7 @@ export default function GlobalError({
                 marginTop: '0.5rem',
               }}
             >
-              The error was reported. Reload the page to continue.
+              {t.globalText}
             </p>
             <button
               onClick={reset}
@@ -64,7 +82,7 @@ export default function GlobalError({
               }}
               type="button"
             >
-              Reload
+              {t.reload}
             </button>
           </div>
         </main>

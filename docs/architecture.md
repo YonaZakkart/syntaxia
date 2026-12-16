@@ -88,17 +88,42 @@ limiting is disabled and `LOG_FORMAT=pretty` produces readable logs. The API
 refuses to start with this mode when `NODE_ENV=production`. See
 [local-mode.md](local-mode.md).
 
+### Profile, progression and i18n (1.1.0)
+
+`GET /api/profile` returns the local user's profile (name, avatar, `locale`,
+onboarding flag), per-language self-declared levels, submission statistics and
+derived EXP/level. `PATCH /api/profile` and `PUT /api/profile/skills` update
+them (Zod-validated).
+
+Progression is derived from `PASSED` submissions — there is no progress table.
+Challenges run in a fixed sequence per planet (language): zones
+(`VERY_EASY`→`EXPERT`) in order, `Challenge.order` within each zone. A
+challenge unlocks when its predecessor is completed; a planet unlocks when
+the previous active planet's `VERY_EASY` zone is fully completed (active
+order: Python → JavaScript → TypeScript). `GET /api/challenges` attaches
+`completed`/`unlocked` when a user is present, and `POST /api/submissions`
+returns `403` for locked challenges (Run Code stays allowed). The first
+passing submission per challenge grants EXP by zone (10/20/40/70/120/200);
+repeats grant 0.
+
+The web UI is available in English and Spanish via typed dictionaries
+(`apps/web/src/messages`) with a `LocaleProvider` — no locale-prefixed routes;
+the preference is stored on the profile. Galaxy names (universes, planets,
+zones) are canonical English constants outside the dictionaries. Challenge
+statements remain in English.
+
 ## Frontend
 
 `apps/web` uses the Next.js App Router with strict TypeScript, React Server
 Components and Tailwind CSS 4. It is built with Turbopack and linted by the same
 root Biome configuration as the backend (no ESLint).
 
-Current scope (Phase 7) is the landing, the responsive app shell, the
-authentication UI, the challenge catalog and detail, the Monaco editor with
-Run/Submit, and the submission history and detail views. Route groups are
+Current scope is the landing, the responsive app shell, the
+authentication UI, the galaxy (universes → planets → zones) challenge catalog
+and detail, the Monaco editor with Run/Submit, the submission history and
+detail views, the local profile, and EN/ES UI strings. Route groups are
 `(auth)` for login/register and `(app)` for the protected challenges,
-submissions and profile routes. `/api/*` is rewritten to the API so the
+planets, submissions and profile routes. `/api/*` is rewritten to the API so the
 refresh cookie remains same-origin.
 
 ### Web authentication
@@ -309,7 +334,10 @@ development.
 | `POST` | `/api/auth/login` | No | Authenticate + token pair |
 | `POST` | `/api/auth/refresh` | Cookie/body | Rotate refresh token |
 | `POST` | `/api/auth/logout` | Bearer | Revoke all refresh tokens |
-| `GET` | `/api/challenges` | No | List challenges |
+| `GET` | `/api/profile` | Bearer/local | Profile, skills, stats and derived EXP/level |
+| `PATCH` | `/api/profile` | Bearer/local | Update name, avatar or locale |
+| `PUT` | `/api/profile/skills` | Bearer/local | Replace per-language self-declared levels |
+| `GET` | `/api/challenges` | Optional | List challenges (with progress flags when signed in) |
 | `GET` | `/api/challenges/:id` | No | Challenge detail (public tests only) |
 | `POST` | `/api/submissions` | Bearer | Submit code for grading |
 | `GET` | `/api/submissions` | Bearer | Current user's history (filters: `status`, `challengeId`) |

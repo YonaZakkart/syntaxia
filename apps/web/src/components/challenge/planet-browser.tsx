@@ -95,10 +95,12 @@ export function PlanetBrowser({ slug }: { slug: string }) {
                 {zoneName(languageName, zone)}
               </h2>
               <Badge
-                className={getDifficultyMeta(zone).className}
+                className={
+                  getDifficultyMeta(zone, messages.difficulty).className
+                }
                 variant="outline"
               >
-                {getDifficultyMeta(zone).label}
+                {getDifficultyMeta(zone, messages.difficulty).label}
               </Badge>
             </div>
             {inZone.length === 0 ? (

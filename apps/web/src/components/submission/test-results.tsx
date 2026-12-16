@@ -1,3 +1,6 @@
+'use client';
+
+import { useLocale } from '@/components/i18n/locale-provider';
 import { cn } from '@/lib/utils';
 
 export type TestResultView = {
@@ -17,6 +20,8 @@ type DiffLine = {
 };
 
 export function TestResultsList({ results }: { results: TestResultView[] }) {
+  const { messages } = useLocale();
+  const t = messages.submissions.testResults;
   return (
     <ul className="space-y-2">
       {results.map((test, index) => (
@@ -31,7 +36,7 @@ export function TestResultsList({ results }: { results: TestResultView[] }) {
                 test.passed ? 'text-emerald-300' : 'text-rose-300'
               )}
             >
-              {test.passed ? 'Passed' : 'Failed'} · Case {index + 1}
+              {test.passed ? t.passed : t.failed} · {t.caseWord} {index + 1}
             </span>
             <span className="font-mono text-slate-500">
               {test.duration == null ? '—' : `${test.duration} ms`}
@@ -39,44 +44,42 @@ export function TestResultsList({ results }: { results: TestResultView[] }) {
           </div>
 
           {test.hidden ? (
-            <p className="mt-2 text-xs text-slate-500">
-              Hidden test — input and output are not shown.
-            </p>
+            <p className="mt-2 text-xs text-slate-500">{t.hidden}</p>
           ) : null}
 
           {!test.hidden && !test.passed ? (
             <details className="mt-2">
               <summary className="cursor-pointer text-xs text-slate-400 outline-none hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-brand/40">
-                Show input, expected, actual and diff
+                {t.showDetails}
               </summary>
 
               <div className="mt-2 space-y-2">
                 {test.input === undefined ? null : (
                   <div>
-                    <p className="text-[11px] text-slate-500">Input</p>
+                    <p className="text-[11px] text-slate-500">{t.input}</p>
                     <pre className="mt-1 overflow-x-auto font-mono text-xs leading-5 text-slate-300">
-                      {test.input || '(empty)'}
+                      {test.input || t.empty}
                     </pre>
                   </div>
                 )}
 
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div>
-                    <p className="text-[11px] text-slate-500">Expected</p>
+                    <p className="text-[11px] text-slate-500">{t.expected}</p>
                     <pre className="mt-1 overflow-x-auto font-mono text-xs leading-5 text-slate-300">
-                      {test.expectedOutput ?? '(empty)'}
+                      {test.expectedOutput ?? t.empty}
                     </pre>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500">Actual</p>
+                    <p className="text-[11px] text-slate-500">{t.actual}</p>
                     <pre className="mt-1 overflow-x-auto font-mono text-xs leading-5 text-rose-200">
-                      {test.actualOutput || test.error || '(empty)'}
+                      {test.actualOutput || test.error || t.empty}
                     </pre>
                   </div>
                 </div>
 
                 <div>
-                  <p className="text-[11px] text-slate-500">Diff</p>
+                  <p className="text-[11px] text-slate-500">{t.diff}</p>
                   <LineDiff
                     actual={test.actualOutput || test.error || ''}
                     expected={test.expectedOutput ?? ''}
@@ -151,10 +154,12 @@ function LineDiff({
     expected.split('\n').length > MAX_DIFF_LINES ||
     actual.split('\n').length > MAX_DIFF_LINES;
 
+  const { messages } = useLocale();
+  const t = messages.submissions.testResults;
   if (tooLarge) {
     return (
       <p className="mt-1 text-xs text-slate-500">
-        Diff omitted for outputs longer than {MAX_DIFF_LINES} lines.
+        {t.diffTooLong.replace('{max}', String(MAX_DIFF_LINES))}
       </p>
     );
   }
@@ -163,7 +168,7 @@ function LineDiff({
 
   return (
     <section
-      aria-label="Diff between expected and actual output"
+      aria-label={t.diffLabel}
       className="mt-1 max-h-56 overflow-auto rounded-lg border border-white/5 bg-[#02060f] p-2 font-mono text-xs leading-5"
     >
       {lines.map((line, index) => (
