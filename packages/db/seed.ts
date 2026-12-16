@@ -85,6 +85,7 @@ Output: [0,1]
 - \`-10^9 <= target <= 10^9\`
 - Only one valid answer exists.`,
     difficulty: 'EASY',
+    order: 1,
     languageName: 'JavaScript',
     timeLimitMs: 5000,
     memoryLimitMb: 256,
@@ -172,7 +173,8 @@ Hello, World!
 **Constraints:**
 - No input
 - Output must match exactly (including capitalization and punctuation)`,
-    difficulty: 'EASY',
+    difficulty: 'VERY_EASY',
+    order: 1,
     languageName: 'JavaScript',
     timeLimitMs: 2000,
     memoryLimitMb: 128,
@@ -238,6 +240,7 @@ Output: ["h","a","n","n","a","H"]
 - \`1 <= s.length <= 10^5\`
 - \`s[i]\` is a printable ASCII character.`,
     difficulty: 'EASY',
+    order: 2,
     languageName: 'JavaScript',
     timeLimitMs: 5000,
     memoryLimitMb: 256,
@@ -327,6 +330,7 @@ Output: true
 - \`1 <= s.length <= 10^4\`
 - \`s\` consists of parentheses only \`'()[]{}'\`.`,
     difficulty: 'EASY',
+    order: 3,
     languageName: 'JavaScript',
     timeLimitMs: 5000,
     memoryLimitMb: 256,
@@ -398,6 +402,7 @@ Explanation: 2 does not exist in nums so return -1
 - All the integers in \`nums\` are unique.
 - \`nums\` is sorted in ascending order.`,
     difficulty: 'EASY',
+    order: 4,
     languageName: 'JavaScript',
     timeLimitMs: 5000,
     memoryLimitMb: 256,
@@ -464,6 +469,359 @@ console.log(JSON.stringify(result));`,
       {
         input: '{"nums":[-1,0,3,5,9,12],"target":-1}',
         expectedOutput: '0',
+        isPublic: false,
+      },
+    ],
+  },
+  {
+    title: 'Hello World',
+    description: `Write a program that prints "Hola, World!" to standard output.
+
+Your program should output exactly:
+\`\`\`
+Hola, World!
+\`\`\`
+
+**Constraints:**
+- No input
+- Output must match exactly (including capitalization and punctuation)`,
+    difficulty: 'VERY_EASY',
+    order: 1,
+    languageName: 'Python',
+    timeLimitMs: 2000,
+    memoryLimitMb: 128,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      Python: `# Imprime "Hola, World!" en la consola
+# TODO: tu codigo aqui
+`,
+    },
+    testCases: [
+      { input: '{}', expectedOutput: 'Hola, World!', isPublic: true },
+      { input: '{}', expectedOutput: 'Hola, World!', isPublic: false },
+    ],
+  },
+  {
+    title: 'Even or Odd',
+    description: `Given an integer \`n\`, return \`true\` if it is even and \`false\` otherwise.
+
+**Example:**
+\`\`\`
+Input: {"n": 7}
+Output: false
+\`\`\`
+
+**Constraints:**
+- \`-10^9 <= n <= 10^9\``,
+    difficulty: 'EASY',
+    order: 1,
+    languageName: 'Python',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      Python: `def is_even(n: int) -> bool:
+    # TODO: decide si n es par
+    return False
+
+
+import json
+import sys
+
+data = json.load(sys.stdin)
+print(json.dumps(is_even(data["n"]), separators=(",", ":")))
+`,
+    },
+    testCases: [
+      { input: '{"n":7}', expectedOutput: 'false', isPublic: true },
+      { input: '{"n":10}', expectedOutput: 'true', isPublic: true },
+      { input: '{"n":0}', expectedOutput: 'true', isPublic: true },
+      { input: '{"n":-3}', expectedOutput: 'false', isPublic: false },
+      { input: '{"n":-4}', expectedOutput: 'true', isPublic: false },
+      { input: '{"n":1}', expectedOutput: 'false', isPublic: false },
+      { input: '{"n":1000000000}', expectedOutput: 'true', isPublic: false },
+    ],
+  },
+  {
+    title: 'Filter by Target',
+    description: `Given a list of integers \`nums\` and an integer \`target\`, return the values of \`nums\` that are greater than \`target\`, preserving their original order.
+
+**Example:**
+\`\`\`
+Input: {"nums":[1,5,3,9],"target":4}
+Output: [5,9]
+\`\`\`
+
+**Constraints:**
+- \`0 <= nums.length <= 10^4\`
+- Values greater than \`target\` only (strictly greater)`,
+    difficulty: 'MEDIUM',
+    order: 1,
+    languageName: 'Python',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      Python: `def filter_above(nums: list[int], target: int) -> list[int]:
+    # TODO: conserva solo los valores > target
+    return []
+
+
+import json
+import sys
+
+data = json.load(sys.stdin)
+result = filter_above(data["nums"], data["target"])
+print(json.dumps(result, separators=(",", ":")))
+`,
+    },
+    testCases: [
+      {
+        input: '{"nums":[1,5,3,9],"target":4}',
+        expectedOutput: '[5,9]',
+        isPublic: true,
+      },
+      { input: '{"nums":[],"target":0}', expectedOutput: '[]', isPublic: true },
+      {
+        input: '{"nums":[4,4,5],"target":4}',
+        expectedOutput: '[5]',
+        isPublic: true,
+      },
+      {
+        input: '{"nums":[-1,-5,0],"target":-3}',
+        expectedOutput: '[-1,0]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[10,2,8],"target":2}',
+        expectedOutput: '[10,8]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[1,2,3],"target":3}',
+        expectedOutput: '[]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[7],"target":6}',
+        expectedOutput: '[7]',
+        isPublic: false,
+      },
+    ],
+  },
+  {
+    title: 'Two Sum',
+    description: `Given an array of integers \`nums\` and an integer \`target\`, return the indices of the two numbers that add up to \`target\`. Return them in ascending order.
+
+You may assume exactly one solution exists and you may not use the same element twice.
+
+**Example:**
+\`\`\`
+Input: {"nums":[2,7,11,15],"target":9}
+Output: [0,1]
+\`\`\`
+
+**Constraints:**
+- \`2 <= nums.length <= 10^4\`
+- Exactly one valid answer exists`,
+    difficulty: 'ADVANCED',
+    order: 1,
+    languageName: 'Python',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      Python: `def two_sum(nums: list[int], target: int) -> list[int]:
+    # TODO: usa un dict valor -> indice ya visto
+    return []
+
+
+import json
+import sys
+
+data = json.load(sys.stdin)
+result = two_sum(data["nums"], data["target"])
+print(json.dumps(result, separators=(",", ":")))
+`,
+    },
+    testCases: [
+      {
+        input: '{"nums":[2,7,11,15],"target":9}',
+        expectedOutput: '[0,1]',
+        isPublic: true,
+      },
+      {
+        input: '{"nums":[3,2,4],"target":6}',
+        expectedOutput: '[1,2]',
+        isPublic: true,
+      },
+      {
+        input: '{"nums":[3,3],"target":6}',
+        expectedOutput: '[0,1]',
+        isPublic: true,
+      },
+      {
+        input: '{"nums":[-1,-2,-3,-4,-5],"target":-8}',
+        expectedOutput: '[2,4]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[1,2,3,4,5],"target":9}',
+        expectedOutput: '[3,4]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[0,4,3,0],"target":0}',
+        expectedOutput: '[0,3]',
+        isPublic: false,
+      },
+      {
+        input: '{"nums":[-3,4,3,90],"target":0}',
+        expectedOutput: '[0,2]',
+        isPublic: false,
+      },
+    ],
+  },
+  {
+    title: 'Merge Intervals',
+    description: `Given a list of intervals \`intervals\`, where each element is \`[start, end]\`, merge all overlapping intervals and return the list of non-overlapping intervals sorted by start.
+
+**Example:**
+\`\`\`
+Input: {"intervals":[[1,3],[2,6],[8,10]]}
+Output: [[1,6],[8,10]]
+\`\`\`
+
+**Constraints:**
+- \`0 <= intervals.length <= 10^4\`
+- \`0 <= start <= end <= 10^4\``,
+    difficulty: 'HARD',
+    order: 1,
+    languageName: 'Python',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      Python: `def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:
+    # TODO: ordena por inicio y funde los que se solapan
+    return []
+
+
+import json
+import sys
+
+data = json.load(sys.stdin)
+result = merge_intervals(data["intervals"])
+print(json.dumps(result, separators=(",", ":")))
+`,
+    },
+    testCases: [
+      {
+        input: '{"intervals":[[1,3],[2,6],[8,10]]}',
+        expectedOutput: '[[1,6],[8,10]]',
+        isPublic: true,
+      },
+      {
+        input: '{"intervals":[[1,4],[4,5]]}',
+        expectedOutput: '[[1,5]]',
+        isPublic: true,
+      },
+      { input: '{"intervals":[]}', expectedOutput: '[]', isPublic: true },
+      {
+        input: '{"intervals":[[5,7],[1,3],[2,4]]}',
+        expectedOutput: '[[1,4],[5,7]]',
+        isPublic: false,
+      },
+      {
+        input: '{"intervals":[[1,10],[2,3],[4,5]]}',
+        expectedOutput: '[[1,10]]',
+        isPublic: false,
+      },
+      {
+        input: '{"intervals":[[3,3],[1,2]]}',
+        expectedOutput: '[[1,2],[3,3]]',
+        isPublic: false,
+      },
+      {
+        input: '{"intervals":[[1,2],[3,4],[5,6]]}',
+        expectedOutput: '[[1,2],[3,4],[5,6]]',
+        isPublic: false,
+      },
+    ],
+  },
+  {
+    title: 'Shortest Paths',
+    description: `Given a weighted undirected graph as \`nodes\` and \`edges\` (each edge is \`[u, v, weight]\`), compute the shortest distance from \`source\` to every node with Dijkstra's algorithm.
+
+Return a list of \`[node, distance]\` pairs sorted by node name. Unreachable nodes get distance \`-1\`.
+
+**Example:**
+\`\`\`
+Input: {"nodes":["A","B"],"edges":[["A","B",4]],"source":"A"}
+Output: [["A",0],["B",4]]
+\`\`\`
+
+**Constraints:**
+- \`1 <= nodes.length <= 10^3\`
+- \`0 <= edges.length <= 10^4\`, weights >= 1
+- \`source\` is one of the nodes`,
+    difficulty: 'EXPERT',
+    order: 1,
+    languageName: 'Python',
+    timeLimitMs: 5000,
+    memoryLimitMb: 256,
+    outputLimitBytes: 1048576,
+    starterCodeMap: {
+      Python: `def shortest_paths(nodes, edges, source):
+    # TODO: Dijkstra con heapq
+    return []
+
+
+import json
+import sys
+
+data = json.load(sys.stdin)
+result = shortest_paths(data["nodes"], data["edges"], data["source"])
+print(json.dumps(result, separators=(",", ":")))
+`,
+    },
+    testCases: [
+      {
+        input: '{"nodes":["A","B"],"edges":[["A","B",4]],"source":"A"}',
+        expectedOutput: '[["A",0],["B",4]]',
+        isPublic: true,
+      },
+      {
+        input: '{"nodes":["A"],"edges":[],"source":"A"}',
+        expectedOutput: '[["A",0]]',
+        isPublic: true,
+      },
+      {
+        input: '{"nodes":["A","B"],"edges":[],"source":"A"}',
+        expectedOutput: '[["A",0],["B",-1]]',
+        isPublic: true,
+      },
+      {
+        input:
+          '{"nodes":["A","B","C"],"edges":[["A","B",1],["B","C",2],["A","C",5]],"source":"A"}',
+        expectedOutput: '[["A",0],["B",1],["C",3]]',
+        isPublic: false,
+      },
+      {
+        input:
+          '{"nodes":["C","A","B"],"edges":[["A","B",2],["B","C",2]],"source":"B"}',
+        expectedOutput: '[["A",2],["B",0],["C",2]]',
+        isPublic: false,
+      },
+      {
+        input: '{"nodes":["A","B","C","D"],"edges":[["A","B",1]],"source":"A"}',
+        expectedOutput: '[["A",0],["B",1],["C",-1],["D",-1]]',
+        isPublic: false,
+      },
+      {
+        input:
+          '{"nodes":["A","B"],"edges":[["A","B",7],["A","B",3]],"source":"A"}',
+        expectedOutput: '[["A",0],["B",3]]',
         isPublic: false,
       },
     ],
