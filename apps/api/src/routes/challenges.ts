@@ -2,7 +2,12 @@ import { prisma } from '@syntaxia/db';
 import { resolveExecutionLimits } from '@syntaxia/execution-contracts';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { computeProgress, computeStars } from '../lib/progress';
+import {
+  computeProgress,
+  computeStars,
+  expForChallenge,
+  levelStats,
+} from '../lib/progress';
 import { optionalAuthMiddleware } from '../middleware/auth';
 import { challengeRateLimit } from '../middleware/rateLimit';
 import type { AppEnv } from '../types';
@@ -114,6 +119,39 @@ app.get('/:id', async (c) => {
       return c.json({ success: false, error: 'Challenge not found' }, 404);
     }
 
+    // Hints are a level-gated skill (v1.2): only leak the text from level 2.
+    let hint: string | null = null;
+    let hintsUnlocked = false;
+    const user = c.get('user');
+    if (user && challenge.hint) {
+      const submissions = await prisma.submission.findMany({
+        where: { userId: user.userId },
+        select: { challengeId: true, status: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      const passedIds = [
+        ...new Set(
+          submissions
+            .filter((s) => s.status === 'PASSED')
+            .map((s) => s.challengeId)
+        ),
+      ];
+      const solvedChallenges = passedIds.length
+        ? await prisma.challenge.findMany({
+            where: { id: { in: passedIds } },
+            select: { id: true, difficulty: true },
+          })
+        : [];
+      const stars = computeStars(submissions);
+      const totalExp = solvedChallenges.reduce(
+        (sum, ch) =>
+          sum + expForChallenge(ch.difficulty, stars.get(ch.id) ?? 1),
+        0
+      );
+      hintsUnlocked = levelStats(totalExp).level >= 2;
+      if (hintsUnlocked) hint = challenge.hint;
+    }
+
     return c.json({
       success: true,
       data: {
@@ -123,6 +161,9 @@ app.get('/:id', async (c) => {
         difficulty: challenge.difficulty,
         order: challenge.order,
         starterCode: challenge.starterCode,
+        hint,
+        hintsUnlocked,
+        hasHint: Boolean(challenge.hint),
         language: {
           id: challenge.language.id,
           name: challenge.language.name,

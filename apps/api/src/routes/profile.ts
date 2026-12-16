@@ -144,6 +144,7 @@ app.get('/', async (c) => {
             .sort((a, b) => b.submissions - a.submissions),
         },
         exp,
+        skillsUnlocked: exp.level >= 2 ? ['hints'] : [],
       },
     });
   } catch (error) {

@@ -54,6 +54,7 @@ type ProfileResponse = {
       nextLevelAt: number;
       expIntoLevel: number;
     };
+    skillsUnlocked: string[];
   };
   error?: string;
 };
@@ -383,6 +384,20 @@ export default function ProfilePage() {
                 />
               </div>
             </CardContent>
+          </Card>
+
+          <Card className="border-white/5 bg-white/[0.03]">
+            <CardHeader>
+              <CardTitle className="text-base">
+                {t.unlockedSkillsTitle}
+              </CardTitle>
+              <CardDescription>
+                {t.skillHints}:{' '}
+                {data.skillsUnlocked.includes('hints')
+                  ? t.skillUnlocked
+                  : t.skillLocked}
+              </CardDescription>
+            </CardHeader>
           </Card>
 
           <Card className="border-white/5 bg-white/[0.03]">

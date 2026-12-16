@@ -40,6 +40,9 @@ export type ChallengeDetail = {
   difficulty: string;
   order?: number;
   starterCode: string;
+  hint?: string | null;
+  hintsUnlocked?: boolean;
+  hasHint?: boolean;
   language: {
     id: string;
     name: string;

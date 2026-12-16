@@ -33,6 +33,10 @@ export const es: Messages = {
     noSubmissionsYet:
       'Todavía no hay entregas. Resuelve un desafío para ver tu progreso aquí.',
     levelTitle: 'Nivel',
+    unlockedSkillsTitle: 'Habilidades',
+    skillHints: 'Pistas',
+    skillUnlocked: 'Desbloqueada',
+    skillLocked: 'Bloqueada (nivel 2)',
     expProgress: 'EXP para el siguiente nivel',
     onboardingTitle: 'Bienvenido a Syntaxia',
     onboardingText:
@@ -228,6 +232,9 @@ export const es: Messages = {
     viewDetails: 'Ver detalles',
     runNoResult: 'La ejecución terminó sin resultado.',
     unableRun: 'No se pudo ejecutar el código',
+    showHint: 'Mostrar pista',
+    hideHint: 'Ocultar pista',
+    hintLocked: 'Las pistas se desbloquean en el nivel 2.',
   },
   galaxy: {
     title: 'Desafíos',

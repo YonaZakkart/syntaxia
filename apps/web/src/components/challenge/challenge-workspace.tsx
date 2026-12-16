@@ -28,7 +28,9 @@ import {
   ArrowRight,
   CheckCircle2,
   Code2,
+  Lightbulb,
   Loader2,
+  Lock,
   Play,
   Send,
   XCircle,
@@ -89,6 +91,7 @@ export function ChallengeWorkspace({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<SubmissionDetail | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const runAbortRef = useRef<AbortController | null>(null);
   const submitAbortRef = useRef<AbortController | null>(null);
 
@@ -381,6 +384,34 @@ export function ChallengeWorkspace({
         ) : null}
 
         <p className="text-xs text-slate-500">{messages.challenge.runNote}</p>
+
+        {challenge.hasHint ? (
+          challenge.hintsUnlocked && challenge.hint ? (
+            <div className="space-y-2">
+              <Button
+                className="h-9"
+                onClick={() => setShowHint((prev) => !prev)}
+                size="sm"
+                variant="outline"
+              >
+                <Lightbulb aria-hidden className="size-4" />
+                {showHint
+                  ? messages.challenge.hideHint
+                  : messages.challenge.showHint}
+              </Button>
+              {showHint ? (
+                <p className="rounded-lg border border-brand/20 bg-brand/5 px-3 py-2 text-sm text-slate-200">
+                  {challenge.hint}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="flex items-center gap-2 text-xs text-slate-500">
+              <Lock aria-hidden className="size-3.5" />
+              {messages.challenge.hintLocked}
+            </p>
+          )
+        ) : null}
 
         {submitError ? (
           <div

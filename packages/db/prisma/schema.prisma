@@ -83,6 +83,7 @@ model Challenge {
   description   String     @db.Text
   difficulty    String     // EASY, MEDIUM, HARD
   order         Int        @default(1) // position within its difficulty zone (ADR 023)
+  hint          String?
   starterCode   String     @db.Text
   languageId    String
   language      Language   @relation(fields: [languageId], references: [id])

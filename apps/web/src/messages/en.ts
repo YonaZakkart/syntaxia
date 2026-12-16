@@ -31,6 +31,10 @@ export const en = {
     noSubmissionsYet:
       'No submissions yet. Solve a challenge to see your progress here.',
     levelTitle: 'Level',
+    unlockedSkillsTitle: 'Skills',
+    skillHints: 'Hints',
+    skillUnlocked: 'Unlocked',
+    skillLocked: 'Locked (level 2)',
     expProgress: 'EXP to next level',
     onboardingTitle: 'Welcome to Syntaxia',
     onboardingText:
@@ -227,6 +231,9 @@ export const en = {
     viewDetails: 'View details',
     runNoResult: 'The run finished without a result.',
     unableRun: 'Unable to run the code',
+    showHint: 'Show hint',
+    hideHint: 'Hide hint',
+    hintLocked: 'Hints unlock at level 2.',
   },
   galaxy: {
     title: 'Challenges',
