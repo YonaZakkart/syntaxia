@@ -1,8 +1,9 @@
 # Syntaxia
 
-AI-powered coding practice platform and online judge. Solve challenges in the
+Local-first coding practice platform and online judge. Solve challenges in the
 browser, run code against public tests and submit solutions for grading in an
-isolated Docker sandbox. Runs locally as a single-user app.
+isolated Docker sandbox. Runs 100% locally as a single-user app, with a
+galaxy of planets to conquer challenge by challenge.
 
 ## Quick start
 
@@ -31,6 +32,12 @@ sandbox image and downloads the images used by the seeded challenges.
 - Run Code against public tests without polluting the submission history.
 - Submission history with per-test results and detail views.
 - Local single-user mode: no registration, login or session setup.
+- Local profile: first-run onboarding (name required), photo, per-language
+  self-declared level, submission statistics and EXP/level progress.
+- Galaxy progression: challenges unlock in order inside each planet (language)
+  and zone (difficulty); completing a planet's first zone unlocks the next
+  planet. Python first, then JavaScript, then TypeScript.
+- Interface in English and Spanish (challenge statements stay in English).
 - Secure execution: no network, non-root user, CPU/memory/output/disk limits.
 
 ## Commands

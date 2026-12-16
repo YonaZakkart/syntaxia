@@ -59,22 +59,12 @@ const monacoLanguages: Record<string, string> = {
   Go: 'go',
 };
 
-const runStatusLabels: Record<string, string> = {
-  PASSED: 'Accepted',
-  WRONG_ANSWER: 'Wrong answer',
-  TIME_LIMIT_EXCEEDED: 'Time limit exceeded',
-  MEMORY_LIMIT_EXCEEDED: 'Memory limit exceeded',
-  RUNTIME_ERROR: 'Runtime error',
-  COMPILATION_ERROR: 'Compilation error',
-  SYSTEM_ERROR: 'System error',
-};
-
 function getMonacoLanguage(name: string) {
   return monacoLanguages[name] ?? 'plaintext';
 }
 
-function getRunStatusLabel(status: string) {
-  return runStatusLabels[status] ?? status;
+function getRunStatusLabel(status: string, labels: Record<string, string>) {
+  return labels[status] ?? status;
 }
 
 type RunStatus = 'idle' | 'running' | 'finished' | 'error';
@@ -231,7 +221,7 @@ export function ChallengeWorkspace({
       if (controller.signal.aborted) return;
 
       setRunError(
-        error instanceof Error ? error.message : 'Unable to run the code'
+        error instanceof Error ? error.message : messages.challenge.unableRun
       );
       setRunStatus('error');
     } finally {
@@ -293,7 +283,7 @@ export function ChallengeWorkspace({
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle className="flex items-center gap-2 text-base">
           <Code2 aria-hidden className="size-4" />
-          Code
+          {messages.challenge.code}
         </CardTitle>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -301,7 +291,7 @@ export function ChallengeWorkspace({
             className="text-xs text-slate-500"
             htmlFor="workspace-language"
           >
-            Language
+            {messages.challenge.language}
           </label>
           {canSwitchLanguage ? (
             <select
@@ -339,7 +329,9 @@ export function ChallengeWorkspace({
             ) : (
               <Play aria-hidden className="size-4" />
             )}
-            {isRunning ? 'Running…' : 'Run Code'}
+            {isRunning
+              ? messages.challenge.running
+              : messages.challenge.runCode}
           </Button>
 
           <Button
@@ -356,7 +348,9 @@ export function ChallengeWorkspace({
             ) : (
               <Send aria-hidden className="size-4" />
             )}
-            {submitting ? 'Grading…' : 'Submit'}
+            {submitting
+              ? messages.challenge.grading
+              : messages.challenge.submit}
           </Button>
         </div>
       </CardHeader>
@@ -386,9 +380,7 @@ export function ChallengeWorkspace({
           </output>
         ) : null}
 
-        <p className="text-xs text-slate-500">
-          Run Code uses the public tests only. Submit grades every test.
-        </p>
+        <p className="text-xs text-slate-500">{messages.challenge.runNote}</p>
 
         {submitError ? (
           <div
@@ -413,7 +405,7 @@ export function ChallengeWorkspace({
             role="alert"
           >
             <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span>{runError ?? 'Unable to run the code'}</span>
+            <span>{runError ?? messages.challenge.unableRun}</span>
           </div>
         ) : null}
 
@@ -426,7 +418,7 @@ export function ChallengeWorkspace({
 
         {runStatus === 'finished' && !runState?.result ? (
           <p className="text-sm text-rose-300">
-            The run finished without a result.
+            {messages.challenge.runNoResult}
           </p>
         ) : null}
       </CardContent>
@@ -441,6 +433,7 @@ function RunResultPanel({
   result: ExecutionRunResult;
   testCases: ChallengeTestCase[];
 }) {
+  const { messages } = useLocale();
   const passed = result.finalStatus === 'PASSED';
   const inputs = new Map(
     testCases.map((testCase) => [testCase.id, testCase.input])
@@ -468,11 +461,14 @@ function RunResultPanel({
           ) : (
             <XCircle aria-hidden className="size-4" />
           )}
-          {getRunStatusLabel(result.finalStatus)}
+          {getRunStatusLabel(
+            result.finalStatus,
+            messages.submissions.statusLabels
+          )}
         </p>
         <p className="font-mono text-xs text-slate-400">
-          {result.testsPassed}/{result.testsTotal} tests ·{' '}
-          {result.totalDurationMs} ms
+          {result.testsPassed}/{result.testsTotal} {messages.submissions.tests}{' '}
+          · {result.totalDurationMs} ms
         </p>
       </div>
 
@@ -504,8 +500,12 @@ function SubmissionResultPanel({
   submission: SubmissionDetail;
   testCases: ChallengeTestCase[];
 }) {
+  const { messages } = useLocale();
   const passed = submission.status === 'PASSED';
-  const statusMeta = getSubmissionStatusMeta(submission.status);
+  const statusMeta = getSubmissionStatusMeta(
+    submission.status,
+    messages.submissions.statusLabels
+  );
   const execution = submission.execution;
   const inputs = new Map(
     testCases.map((testCase) => [testCase.id, testCase.input])
@@ -551,8 +551,8 @@ function SubmissionResultPanel({
         </p>
         {execution ? (
           <p className="font-mono text-xs text-slate-400">
-            {execution.testsPassed}/{execution.testsTotal} tests ·{' '}
-            {execution.totalDurationMs} ms
+            {execution.testsPassed}/{execution.testsTotal}{' '}
+            {messages.submissions.tests} · {execution.totalDurationMs} ms
           </p>
         ) : null}
       </div>
@@ -573,7 +573,7 @@ function SubmissionResultPanel({
         </span>
         <Button asChild className="h-8" size="sm" variant="outline">
           <Link href={`/submissions/${submission.id}`}>
-            View details
+            {messages.challenge.viewDetails}
             <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         </Button>

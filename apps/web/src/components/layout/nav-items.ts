@@ -3,28 +3,28 @@ import { Code2, ListChecks, User } from 'lucide-react';
 
 export type AppNavItem = {
   href: string;
-  label: string;
-  description: string;
+  labelKey: 'challenges' | 'submissions' | 'profile';
+  descriptionKey: 'challengesDesc' | 'submissionsDesc' | 'profileDesc';
   icon: LucideIcon;
 };
 
 export const appNavItems: AppNavItem[] = [
   {
     href: '/challenges',
-    label: 'Challenges',
-    description: 'Browse and solve',
+    labelKey: 'challenges',
+    descriptionKey: 'challengesDesc',
     icon: Code2,
   },
   {
     href: '/submissions',
-    label: 'Submissions',
-    description: 'Your history',
+    labelKey: 'submissions',
+    descriptionKey: 'submissionsDesc',
     icon: ListChecks,
   },
   {
     href: '/profile',
-    label: 'Profile',
-    description: 'Progress and settings',
+    labelKey: 'profile',
+    descriptionKey: 'profileDesc',
     icon: User,
   },
 ];

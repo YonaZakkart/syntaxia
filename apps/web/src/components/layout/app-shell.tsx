@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/components/auth/auth-provider';
+import { useLocale } from '@/components/i18n/locale-provider';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,8 @@ function Brand() {
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { messages } = useLocale();
+  const t = messages.nav;
 
   return (
     <nav aria-label="Application" className="flex flex-col gap-1">
@@ -74,7 +77,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
           >
             <Icon aria-hidden className="size-4 shrink-0" />
-            <span className="flex-1">{item.label}</span>
+            <span className="flex-1">{t[item.labelKey]}</span>
             {active ? (
               <span aria-hidden className="size-1.5 rounded-full bg-brand" />
             ) : null}
@@ -97,8 +100,10 @@ function getInitials(value: string) {
 
 function UserMenu() {
   const { user, logout, singleUser } = useAuth();
+  const { messages } = useLocale();
+  const t = messages.nav;
   const router = useRouter();
-  const displayName = user?.name?.trim() || user?.email || 'Guest';
+  const displayName = user?.name?.trim() || user?.email || t.guest;
   const initials = getInitials(displayName);
 
   async function handleLogout() {
@@ -122,26 +127,26 @@ function UserMenu() {
             {displayName}
           </span>
           <ChevronDown aria-hidden className="size-3.5 text-slate-500" />
-          <span className="sr-only">Open user menu</span>
+          <span className="sr-only">{t.openUserMenu}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel>
           <span className="block truncate text-sm">
-            {user?.name?.trim() || 'Signed in'}
+            {user?.name?.trim() || t.signedIn}
           </span>
           <span className="block truncate text-xs font-normal text-muted-foreground">
-            {user?.email ?? 'No active session'}
+            {user?.email ?? t.noSession}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/profile">Profile</Link>
+          <Link href="/profile">{t.profile}</Link>
         </DropdownMenuItem>
         {singleUser ? (
           <DropdownMenuItem disabled>
             <Sparkles aria-hidden className="size-4" />
-            Local mode
+            {t.localMode}
           </DropdownMenuItem>
         ) : user ? (
           <DropdownMenuItem
@@ -150,13 +155,13 @@ function UserMenu() {
             }}
           >
             <LogOut aria-hidden className="size-4" />
-            Log out
+            {t.logOut}
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem asChild>
             <Link href="/login">
               <LogIn aria-hidden className="size-4" />
-              Sign in
+              {t.signIn}
             </Link>
           </DropdownMenuItem>
         )}
@@ -166,6 +171,7 @@ function UserMenu() {
 }
 
 function Sidebar() {
+  const { messages } = useLocale();
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-white/5 bg-[#050b1a] px-4 py-5 lg:flex">
       <Brand />
@@ -178,10 +184,10 @@ function Sidebar() {
           href="/"
         >
           <ArrowLeft aria-hidden className="size-3.5" />
-          Back to site
+          {messages.nav.backToSite}
         </Link>
         <p className="px-3 text-[11px] leading-relaxed text-slate-600">
-          Local Beta
+          {messages.common.localBeta}
         </p>
       </div>
     </aside>
@@ -196,6 +202,8 @@ function TopBar({
   onMobileOpenChange: (open: boolean) => void;
 }) {
   const pathname = usePathname();
+  const { messages } = useLocale();
+  const t = messages.nav;
   const current = appNavItems.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
   );
@@ -205,7 +213,7 @@ function TopBar({
       <Sheet onOpenChange={onMobileOpenChange} open={mobileOpen}>
         <SheetTrigger asChild>
           <Button
-            aria-label="Open navigation"
+            aria-label={t.openNavigation}
             className="size-11 lg:hidden"
             size="icon"
             variant="ghost"
@@ -234,7 +242,7 @@ function TopBar({
               onClick={() => onMobileOpenChange(false)}
             >
               <ArrowLeft aria-hidden className="size-3.5" />
-              Back to site
+              {messages.nav.backToSite}
             </Link>
           </SheetFooter>
         </SheetContent>
@@ -246,13 +254,13 @@ function TopBar({
 
       <div className="hidden items-center gap-2 lg:flex">
         <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-600">
-          Workspace
+          {t.workspace}
         </span>
         <span aria-hidden className="text-slate-700">
           /
         </span>
         <span className="text-sm font-medium text-slate-300">
-          {current?.label ?? 'Overview'}
+          {current ? t[current.labelKey] : t.overview}
         </span>
       </div>
 
@@ -262,7 +270,7 @@ function TopBar({
           variant="outline"
         >
           <Sparkles aria-hidden className="size-3" />
-          Local Beta
+          {messages.common.localBeta}
         </Badge>
         <UserMenu />
       </div>

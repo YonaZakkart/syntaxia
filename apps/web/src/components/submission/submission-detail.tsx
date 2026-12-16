@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '@/components/i18n/locale-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,6 +35,8 @@ export function SubmissionDetailView({
   submissionId: string;
 }) {
   const { submission, status, error, reload } = useSubmission(submissionId);
+  const { messages } = useLocale();
+  const t = messages.submissions;
 
   if (status === 'loading') return <DetailSkeleton />;
   if (status === 'not-found') return <NotFoundState />;
@@ -41,8 +44,11 @@ export function SubmissionDetailView({
     return <ErrorState message={error} onRetry={reload} />;
   }
 
-  const statusMeta = getSubmissionStatusMeta(submission.status);
-  const difficulty = getDifficultyMeta(submission.challenge.difficulty);
+  const statusMeta = getSubmissionStatusMeta(submission.status, t.statusLabels);
+  const difficulty = getDifficultyMeta(
+    submission.challenge.difficulty,
+    messages.difficulty
+  );
   const execution = submission.execution;
   const pending = !isFinalSubmissionStatus(submission.status);
   const results = execution
@@ -66,7 +72,7 @@ export function SubmissionDetailView({
         <Button asChild className="-ml-2 mb-4 h-9" size="sm" variant="ghost">
           <Link href="/submissions">
             <ArrowLeft aria-hidden className="size-4" />
-            Back to submissions
+            {t.detailBack}
           </Link>
         </Button>
 
@@ -91,7 +97,7 @@ export function SubmissionDetailView({
           </Link>
         </h1>
         <p className="mt-2 text-sm text-slate-400">
-          Submitted {formatDateTime(submission.createdAt)}
+          {t.submittedOn} {formatDateTime(submission.createdAt)}
         </p>
       </div>
 
@@ -101,40 +107,44 @@ export function SubmissionDetailView({
           className="flex items-center gap-2 rounded-xl border border-sky-400/20 bg-sky-400/5 px-4 py-3 text-sm text-sky-200"
         >
           <Loader2 aria-hidden className="size-4 animate-spin" />
-          Grading in progress. This page refreshes automatically.
+          {t.gradingInProgress}
         </div>
       ) : null}
 
       <Card className="border-white/5 bg-white/[0.03]">
         <CardHeader>
-          <CardTitle className="text-base">Result</CardTitle>
+          <CardTitle className="text-base">{t.resultTitle}</CardTitle>
           <CardDescription>
             {execution
-              ? `Graded against ${execution.testsTotal} test case${
-                  execution.testsTotal === 1 ? '' : 's'
+              ? `${t.gradedAgainst} ${execution.testsTotal} ${
+                  execution.testsTotal === 1
+                    ? t.testCaseSingular
+                    : t.testCasePlural
                 }.`
-              : 'The worker has not produced a result yet.'}
+              : t.noResultYet}
           </CardDescription>
         </CardHeader>
         <CardContent aria-live="polite" className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <SummaryItem
-              label="Tests passed"
+              label={t.testsPassed}
               value={
                 execution
                   ? `${execution.testsPassed}/${execution.testsTotal}`
-                  : 'Pending'
+                  : t.pending
               }
             />
             <SummaryItem
-              label="Duration"
+              label={t.duration}
               value={
                 execution ? formatDuration(execution.totalDurationMs) : '—'
               }
             />
             <SummaryItem
-              label="Status"
-              value={getSubmissionStatusMeta(submission.status).label}
+              label={t.status}
+              value={
+                getSubmissionStatusMeta(submission.status, t.statusLabels).label
+              }
             />
           </div>
 
@@ -155,7 +165,7 @@ export function SubmissionDetailView({
                 ) : (
                   <XCircle aria-hidden className="size-4 text-rose-300" />
                 )}
-                Per-test results
+                {t.perTestResults}
               </p>
               <TestResultsList results={results} />
             </div>
@@ -168,7 +178,7 @@ export function SubmissionDetailView({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Code2 aria-hidden className="size-4" />
-              Submitted code
+              {t.submittedCode}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -180,27 +190,27 @@ export function SubmissionDetailView({
 
         <Card className="border-white/5 bg-white/[0.03]">
           <CardHeader>
-            <CardTitle className="text-base">Timeline</CardTitle>
+            <CardTitle className="text-base">{t.timeline}</CardTitle>
           </CardHeader>
           <CardContent>
             <ol className="space-y-4">
               <TimelineItem
                 at={submission.createdAt}
                 icon={Send}
-                label="Submitted"
+                label={t.timelineSubmitted}
               />
               {execution ? (
                 <TimelineItem
                   at={execution.createdAt}
                   detail={statusMeta.label}
                   icon={CheckCircle2}
-                  label="Graded"
+                  label={t.timelineGraded}
                 />
               ) : (
                 <TimelineItem
-                  detail="Waiting for the worker"
+                  detail={t.waitingWorker}
                   icon={Loader2}
-                  label="Grading"
+                  label={t.timelineGrading}
                   pending
                 />
               )}
@@ -225,6 +235,7 @@ function TimelineItem({
   detail?: string;
   pending?: boolean;
 }) {
+  const { messages } = useLocale();
   return (
     <li className="flex gap-3">
       <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-slate-300">
@@ -236,7 +247,7 @@ function TimelineItem({
       <div>
         <p className="text-sm text-slate-200">{label}</p>
         <p className="text-xs text-slate-500">
-          {at ? formatDateTime(at) : 'In progress'}
+          {at ? formatDateTime(at) : messages.submissions.inProgress}
         </p>
         {detail ? <p className="text-xs text-slate-400">{detail}</p> : null}
       </div>
@@ -267,6 +278,8 @@ function DetailSkeleton() {
 }
 
 function NotFoundState() {
+  const { messages } = useLocale();
+  const t = messages.submissions;
   return (
     <Card className="border-dashed border-white/10 bg-transparent">
       <CardContent className="flex flex-col items-center gap-4 px-6 py-16 text-center">
@@ -274,15 +287,13 @@ function NotFoundState() {
           <AlertTriangle aria-hidden className="size-5" />
         </span>
         <div>
-          <p className="text-lg font-semibold">Submission not found</p>
-          <p className="mt-1 text-sm text-slate-400">
-            The link may be outdated or the submission belongs to another user.
-          </p>
+          <p className="text-lg font-semibold">{t.notFoundTitle}</p>
+          <p className="mt-1 text-sm text-slate-400">{t.notFoundText}</p>
         </div>
         <Button asChild variant="outline">
           <Link href="/submissions">
             <ArrowLeft aria-hidden className="size-4" />
-            Back to submissions
+            {t.detailBack}
           </Link>
         </Button>
       </CardContent>
@@ -297,6 +308,8 @@ function ErrorState({
   message: string | null;
   onRetry: () => Promise<void>;
 }) {
+  const { messages } = useLocale();
+  const t = messages.submissions;
   return (
     <Card className="border-rose-400/20 bg-rose-400/5">
       <CardContent className="flex flex-col items-center gap-4 px-6 py-16 text-center">
@@ -304,10 +317,8 @@ function ErrorState({
           <AlertTriangle aria-hidden className="size-5" />
         </span>
         <div>
-          <p className="text-lg font-semibold">Could not load the submission</p>
-          <p className="mt-1 text-sm text-slate-400">
-            {message ?? 'Try again in a moment.'}
-          </p>
+          <p className="text-lg font-semibold">{t.detailLoadError}</p>
+          <p className="mt-1 text-sm text-slate-400">{message ?? t.tryAgain}</p>
         </div>
         <Button
           onClick={() => {
@@ -316,7 +327,7 @@ function ErrorState({
           variant="outline"
         >
           <RefreshCw aria-hidden className="size-4" />
-          Retry
+          {t.retry}
         </Button>
       </CardContent>
     </Card>

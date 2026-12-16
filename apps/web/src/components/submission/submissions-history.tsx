@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '@/components/i18n/locale-provider';
 import { PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,25 +28,29 @@ const skeletonKeys = ['first', 'second', 'third', 'fourth', 'fifth'];
 const selectClassName =
   'h-10 w-full rounded-lg border border-white/10 bg-panel px-3 text-sm text-slate-200 outline-none transition focus:border-brand/50 focus:ring-2 focus:ring-brand/20';
 
-const statusOptions = [
-  { value: 'ALL', label: 'All statuses' },
-  { value: 'PASSED', label: 'Accepted' },
-  { value: 'WRONG_ANSWER', label: 'Wrong answer' },
-  { value: 'TIME_LIMIT_EXCEEDED', label: 'Time limit exceeded' },
-  { value: 'MEMORY_LIMIT_EXCEEDED', label: 'Memory limit exceeded' },
-  { value: 'RUNTIME_ERROR', label: 'Runtime error' },
-  { value: 'COMPILATION_ERROR', label: 'Compilation error' },
-  { value: 'SYSTEM_ERROR', label: 'System error' },
-  { value: 'QUEUED', label: 'Queued' },
-  { value: 'RUNNING', label: 'Running' },
-];
-
 export function SubmissionsHistory({
   initialChallengeId,
 }: {
   initialChallengeId?: string;
 }) {
   const { challenges } = useChallenges();
+  const { messages } = useLocale();
+  const t = messages.submissions;
+  const statusOptions = [
+    { value: 'ALL', label: t.allStatuses },
+    { value: 'PASSED', label: t.statusLabels.PASSED },
+    { value: 'WRONG_ANSWER', label: t.statusLabels.WRONG_ANSWER },
+    { value: 'TIME_LIMIT_EXCEEDED', label: t.statusLabels.TIME_LIMIT_EXCEEDED },
+    {
+      value: 'MEMORY_LIMIT_EXCEEDED',
+      label: t.statusLabels.MEMORY_LIMIT_EXCEEDED,
+    },
+    { value: 'RUNTIME_ERROR', label: t.statusLabels.RUNTIME_ERROR },
+    { value: 'COMPILATION_ERROR', label: t.statusLabels.COMPILATION_ERROR },
+    { value: 'SYSTEM_ERROR', label: t.statusLabels.SYSTEM_ERROR },
+    { value: 'QUEUED', label: t.statusLabels.QUEUED },
+    { value: 'RUNNING', label: t.statusLabels.RUNNING },
+  ];
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [challengeFilter, setChallengeFilter] = useState(
     initialChallengeId ?? 'ALL'
@@ -86,10 +91,10 @@ export function SubmissionsHistory({
           <div className="flex flex-wrap items-center gap-2">
             <Badge className="border-white/10 text-slate-400" variant="outline">
               {status === 'ready'
-                ? `${total} total`
+                ? `${total} ${t.total}`
                 : status === 'error'
-                  ? 'Unavailable'
-                  : 'Loading…'}
+                  ? t.unavailable
+                  : t.loading}
             </Badge>
             <Button
               className="h-10"
@@ -104,18 +109,18 @@ export function SubmissionsHistory({
                 aria-hidden
                 className={status === 'loading' ? 'animate-spin' : undefined}
               />
-              Refresh
+              {t.refresh}
             </Button>
           </div>
         }
-        description="Every submission with per-test results, timing and the code that produced it."
-        eyebrow="Progress"
-        title="Submissions"
+        description={t.description}
+        eyebrow={t.eyebrow}
+        title={t.title}
       />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <select
-          aria-label="Filter by status"
+          aria-label={t.filterByStatus}
           className={selectClassName}
           onChange={(event) => updateStatus(event.target.value)}
           value={statusFilter}
@@ -128,12 +133,12 @@ export function SubmissionsHistory({
         </select>
 
         <select
-          aria-label="Filter by challenge"
+          aria-label={t.filterByChallenge}
           className={selectClassName}
           onChange={(event) => updateChallenge(event.target.value)}
           value={challengeFilter}
         >
-          <option value="ALL">All challenges</option>
+          <option value="ALL">{t.allChallenges}</option>
           {challenges.map((challenge) => (
             <option key={challenge.id} value={challenge.id}>
               {challenge.title} · {challenge.language.name}
@@ -144,7 +149,7 @@ export function SubmissionsHistory({
 
       {hasFilters ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <span>Filters active</span>
+          <span>{t.filtersActive}</span>
           <Button
             className="h-8"
             onClick={clearFilters}
@@ -152,7 +157,7 @@ export function SubmissionsHistory({
             variant="ghost"
           >
             <X aria-hidden className="size-3.5" />
-            Clear
+            {t.clear}
           </Button>
         </div>
       ) : null}
@@ -183,7 +188,7 @@ export function SubmissionsHistory({
 
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
             <span>
-              Page {page + 1} of {pageCount}
+              {t.page} {page + 1} {t.of} {pageCount}
             </span>
             <div className="flex gap-2">
               <Button
@@ -192,7 +197,7 @@ export function SubmissionsHistory({
                 size="sm"
                 variant="outline"
               >
-                Previous
+                {t.previous}
               </Button>
               <Button
                 disabled={page + 1 >= pageCount}
@@ -200,7 +205,7 @@ export function SubmissionsHistory({
                 size="sm"
                 variant="outline"
               >
-                Next
+                {t.next}
               </Button>
             </div>
           </div>
@@ -211,8 +216,15 @@ export function SubmissionsHistory({
 }
 
 function SubmissionRow({ submission }: { submission: SubmissionSummary }) {
-  const statusMeta = getSubmissionStatusMeta(submission.status);
-  const difficulty = getDifficultyMeta(submission.challenge.difficulty);
+  const { messages } = useLocale();
+  const statusMeta = getSubmissionStatusMeta(
+    submission.status,
+    messages.submissions.statusLabels
+  );
+  const difficulty = getDifficultyMeta(
+    submission.challenge.difficulty,
+    messages.difficulty
+  );
   const execution = submission.execution;
 
   return (
@@ -240,8 +252,8 @@ function SubmissionRow({ submission }: { submission: SubmissionSummary }) {
         </Badge>
         <span className="font-mono text-xs text-slate-400">
           {execution
-            ? `${execution.testsPassed}/${execution.testsTotal} tests`
-            : 'Pending'}
+            ? `${execution.testsPassed}/${execution.testsTotal} ${messages.submissions.tests}`
+            : messages.submissions.pending}
         </span>
         <span className="hidden font-mono text-xs text-slate-500 sm:inline">
           {execution ? formatDuration(execution.totalDurationMs) : '—'}
@@ -272,6 +284,8 @@ function ErrorState({
   message: string | null;
   onRetry: () => Promise<void>;
 }) {
+  const { messages } = useLocale();
+  const t = messages.submissions;
   return (
     <Card className="border-rose-400/20 bg-rose-400/5">
       <CardContent className="flex flex-col items-center gap-4 px-6 py-14 text-center">
@@ -279,10 +293,8 @@ function ErrorState({
           <AlertTriangle aria-hidden className="size-5" />
         </span>
         <div>
-          <p className="font-semibold">Could not load your submissions</p>
-          <p className="mt-1 text-sm text-slate-400">
-            {message ?? 'Try again in a moment.'}
-          </p>
+          <p className="font-semibold">{t.loadErrorTitle}</p>
+          <p className="mt-1 text-sm text-slate-400">{message ?? t.tryAgain}</p>
         </div>
         <Button
           onClick={() => {
@@ -291,7 +303,7 @@ function ErrorState({
           variant="outline"
         >
           <RefreshCw aria-hidden className="size-4" />
-          Retry
+          {t.retry}
         </Button>
       </CardContent>
     </Card>
@@ -305,6 +317,8 @@ function EmptyState({
   hasFilters: boolean;
   onClear: () => void;
 }) {
+  const { messages } = useLocale();
+  const t = messages.submissions;
   return (
     <Card className="border-dashed border-white/10 bg-transparent">
       <CardContent className="flex flex-col items-center gap-4 px-6 py-16 text-center">
@@ -317,24 +331,20 @@ function EmptyState({
         </span>
         <div>
           <p className="text-lg font-semibold tracking-tight">
-            {hasFilters
-              ? 'No submissions match your filters'
-              : 'No submissions yet'}
+            {hasFilters ? t.emptyFilteredTitle : t.emptyTitle}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-400">
-            {hasFilters
-              ? 'Try a different status or challenge.'
-              : 'Solve a challenge and your runs will appear here with per-test feedback, duration and the final status.'}
+            {hasFilters ? t.emptyFilteredText : t.emptyText}
           </p>
         </div>
         {hasFilters ? (
           <Button className="mt-2 h-11" onClick={onClear} variant="outline">
-            Clear filters
+            {t.clearFilters}
           </Button>
         ) : (
           <Button asChild className="mt-2 h-11">
             <Link href="/challenges">
-              Browse challenges
+              {t.browseChallenges}
               <ArrowRight aria-hidden className="size-4" />
             </Link>
           </Button>

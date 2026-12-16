@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '@/components/i18n/locale-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,17 +11,19 @@ import { z } from 'zod';
 import { AuthCard } from './auth-card';
 import { useAuth } from './auth-provider';
 
-const registerSchema = z
-  .object({
-    name: z.string().trim().max(80, 'Name is too long').optional(),
-    email: z.string().trim().email('Enter a valid email'),
-    password: z.string().min(6, 'Use at least 6 characters'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  });
+function makeRegisterSchema(t: typeof import('@/messages/en').en.auth) {
+  return z
+    .object({
+      name: z.string().trim().max(80, t.nameTooLong).optional(),
+      email: z.string().trim().email(t.invalidEmail),
+      password: z.string().min(6, t.passwordMin),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t.passwordsMismatch,
+      path: ['confirmPassword'],
+    });
+}
 
 type FieldErrors = {
   name?: string;
@@ -31,6 +34,9 @@ type FieldErrors = {
 
 export function RegisterForm() {
   const { register, status } = useAuth();
+  const { messages } = useLocale();
+  const t = messages.auth;
+  const registerSchema = makeRegisterSchema(t);
   const router = useRouter();
 
   const [name, setName] = useState('');
@@ -78,9 +84,7 @@ export function RegisterForm() {
       });
       router.replace('/challenges');
     } catch (error) {
-      setServerError(
-        error instanceof Error ? error.message : 'Unable to create the account'
-      );
+      setServerError(error instanceof Error ? error.message : t.unableCreate);
     } finally {
       setSubmitting(false);
     }
@@ -88,19 +92,19 @@ export function RegisterForm() {
 
   return (
     <AuthCard
-      description="Create an account to track your progress and submissions."
+      description={t.registerDescription}
       footer={
         <>
-          Already have an account?{' '}
+          {t.registerFooterHave}{' '}
           <Link
             className="font-medium text-brand transition hover:text-emerald-300"
             href="/login"
           >
-            Sign in
+            {t.loginSubmit}
           </Link>
         </>
       }
-      title="Create your account"
+      title={t.registerTitle}
     >
       <form className="space-y-5" noValidate onSubmit={handleSubmit}>
         {serverError ? (
@@ -114,7 +118,7 @@ export function RegisterForm() {
 
         <div className="space-y-2">
           <Label htmlFor="name">
-            Name <span className="text-slate-500">(optional)</span>
+            {t.name} <span className="text-slate-500">{t.optional}</span>
           </Label>
           <Input
             aria-describedby={errors.name ? 'name-error' : undefined}
@@ -134,7 +138,7 @@ export function RegisterForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t.email}</Label>
           <Input
             aria-describedby={errors.email ? 'email-error' : undefined}
             aria-invalid={Boolean(errors.email)}
@@ -154,7 +158,7 @@ export function RegisterForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t.password}</Label>
           <Input
             aria-describedby={errors.password ? 'password-error' : undefined}
             aria-invalid={Boolean(errors.password)}
@@ -162,7 +166,7 @@ export function RegisterForm() {
             disabled={submitting}
             id="password"
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="At least 6 characters"
+            placeholder={t.passwordPlaceholder}
             type="password"
             value={password}
           />
@@ -174,7 +178,7 @@ export function RegisterForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="confirm-password">Confirm password</Label>
+          <Label htmlFor="confirm-password">{t.confirmPassword}</Label>
           <Input
             aria-describedby={
               errors.confirmPassword ? 'confirm-password-error' : undefined
@@ -184,7 +188,7 @@ export function RegisterForm() {
             disabled={submitting}
             id="confirm-password"
             onChange={(event) => setConfirmPassword(event.target.value)}
-            placeholder="Repeat your password"
+            placeholder={t.confirmPlaceholder}
             type="password"
             value={confirmPassword}
           />
@@ -196,7 +200,7 @@ export function RegisterForm() {
         </div>
 
         <Button className="h-11 w-full" disabled={submitting} type="submit">
-          {submitting ? 'Creating account…' : 'Create account'}
+          {submitting ? t.registerSubmitting : t.registerSubmit}
         </Button>
       </form>
     </AuthCard>
