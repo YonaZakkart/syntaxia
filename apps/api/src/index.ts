@@ -18,6 +18,7 @@ import { globalRateLimit } from './middleware/rateLimit';
 import authRoute from './routes/auth';
 import challengesRoute from './routes/challenges';
 import executionsRoute from './routes/executions';
+import profileRoute from './routes/profile';
 import submissionsRoute from './routes/submissions';
 import telemetryRoute from './routes/telemetry';
 import type { AppEnv } from './types';
@@ -89,6 +90,7 @@ app.get('/metrics', async (c) => {
 app.route('/api/auth', authRoute);
 app.route('/api/challenges', challengesRoute);
 app.route('/api/executions', executionsRoute);
+app.route('/api/profile', profileRoute);
 app.route('/api/submissions', submissionsRoute);
 app.route('/api/telemetry', telemetryRoute);
 
