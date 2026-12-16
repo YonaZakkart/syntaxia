@@ -42,6 +42,7 @@ type AuthContextValue = {
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<boolean>;
+  refreshUser: () => Promise<void>;
   authFetch: (
     input: RequestInfo | URL,
     init?: RequestInit
@@ -285,6 +286,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh, singleUser]
   );
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const response = await fetch('/api/auth/mode');
+      const body = (await response.json()) as {
+        success: boolean;
+        data?: { singleUser: boolean; user?: AuthUser | null };
+      };
+      if (body.success && body.data?.singleUser && body.data.user) {
+        setUser(body.data.user);
+        writeCachedUser(body.data.user);
+        return;
+      }
+    } catch {
+      // Fall through to the profile endpoint below.
+    }
+    try {
+      const response = await authFetch('/api/profile');
+      const body = (await response.json().catch(() => null)) as {
+        success: boolean;
+        data?: { user?: AuthUser };
+      } | null;
+      if (body?.success && body.data?.user) {
+        setUser(body.data.user);
+        writeCachedUser(body.data.user);
+      }
+    } catch {
+      // Keep the current cached user.
+    }
+  }, [authFetch]);
+
   const value = useMemo(
     () => ({
       user,
@@ -294,9 +325,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       logout,
       refresh,
+      refreshUser,
       authFetch,
     }),
-    [user, status, singleUser, login, register, logout, refresh, authFetch]
+    [
+      user,
+      status,
+      singleUser,
+      login,
+      register,
+      logout,
+      refresh,
+      refreshUser,
+      authFetch,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

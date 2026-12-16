@@ -25,11 +25,29 @@ model User {
   name          String?
   password      String
   role          String   @default("USER") // USER, ADMIN
+  avatarUrl     String?
+  locale        String? // "en" | "es" (null = auto-detect, ADR 022)
+  onboardingCompletedAt DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   submissions   Submission[]
   refreshTokens RefreshToken[]
+  languageSkills UserLanguageSkill[]
+}
+
+model UserLanguageSkill {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  level      String // self-declared level, same 6 codes as Challenge.difficulty (ADR 023)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, languageId])
+  @@index([userId])
 }
 
 model RefreshToken {
@@ -56,6 +74,7 @@ model Language {
   
   challenges  Challenge[]
   submissions Submission[]
+  userSkills  UserLanguageSkill[]
 }
 
 model Challenge {

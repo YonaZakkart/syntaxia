@@ -15,7 +15,7 @@ function resolveEmail(): string {
 }
 
 function resolveName(): string {
-  return (process.env.SINGLE_USER_NAME ?? 'Local User').trim();
+  return (process.env.SINGLE_USER_NAME ?? 'LocalUser').trim();
 }
 
 /**
