@@ -1,10 +1,63 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { computeExp, levelStats } from './progress';
+import {
+  type ProgressChallenge,
+  computeExp,
+  computeProgress,
+  levelStats,
+} from './progress';
 
 describe('computeExp', () => {
   it('sums EXP by difficulty and ignores unknown codes', () => {
     assert.equal(computeExp(['VERY_EASY', 'EASY', 'EXPERT', 'NOPE']), 230);
+  });
+});
+
+const py = (
+  id: string,
+  difficulty: string,
+  order: number
+): ProgressChallenge => ({
+  id,
+  languageName: 'Python',
+  difficulty,
+  order,
+});
+const js = (
+  id: string,
+  difficulty: string,
+  order: number
+): ProgressChallenge => ({
+  ...py(id, difficulty, order),
+  languageName: 'JavaScript',
+});
+
+describe('computeProgress', () => {
+  const challenges = [
+    py('py-1', 'VERY_EASY', 1),
+    py('py-2', 'EASY', 1),
+    js('js-1', 'VERY_EASY', 1),
+    js('js-2', 'EASY', 1),
+  ];
+
+  it('unlocks only the first challenge of the first planet at the start', () => {
+    const progress = computeProgress(challenges, new Set());
+    assert.equal(progress.get('py-1')?.unlocked, true);
+    assert.equal(progress.get('py-2')?.unlocked, false);
+    assert.equal(progress.get('js-1')?.unlocked, false);
+  });
+
+  it('completing zone 1 opens zone 2 and the next planet', () => {
+    const progress = computeProgress(challenges, new Set(['py-1']));
+    assert.equal(progress.get('py-1')?.completed, true);
+    assert.equal(progress.get('py-2')?.unlocked, true);
+    assert.equal(progress.get('js-1')?.unlocked, true);
+    assert.equal(progress.get('js-2')?.unlocked, false);
+  });
+
+  it('a completed challenge stays unlocked even if judged later', () => {
+    const progress = computeProgress(challenges, new Set(['py-2']));
+    assert.equal(progress.get('py-2')?.unlocked, true);
   });
 });
 

@@ -3,6 +3,7 @@ import { serializeError } from '@syntaxia/observability';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { logger, submissionsCreated } from '../lib/observability';
+import { computeProgress } from '../lib/progress';
 import { executionQueue } from '../lib/queue';
 import { authMiddleware } from '../middleware/auth';
 import { submissionRateLimit } from '../middleware/rateLimit';
@@ -226,7 +227,13 @@ app.post('/', authMiddleware, submissionRateLimit, async (c) => {
     // 1. Verify the challenge exists and uses the requested language
     const challenge = await prisma.challenge.findUnique({
       where: { id: validated.challengeId },
-      select: { id: true, languageId: true },
+      select: {
+        id: true,
+        languageId: true,
+        difficulty: true,
+        order: true,
+        language: { select: { name: true } },
+      },
     });
 
     if (!challenge) {
@@ -241,6 +248,35 @@ app.post('/', authMiddleware, submissionRateLimit, async (c) => {
         },
         400
       );
+    }
+
+    // Locked challenges cannot be submitted (Run Code stays allowed).
+    const [allChallenges, passed] = await Promise.all([
+      prisma.challenge.findMany({
+        select: {
+          id: true,
+          difficulty: true,
+          order: true,
+          language: { select: { name: true } },
+        },
+      }),
+      prisma.submission.findMany({
+        where: { userId: user.userId, status: 'PASSED' },
+        select: { challengeId: true },
+        distinct: ['challengeId'],
+      }),
+    ]);
+    const progress = computeProgress(
+      allChallenges.map((ch) => ({
+        id: ch.id,
+        languageName: ch.language.name,
+        difficulty: ch.difficulty,
+        order: ch.order,
+      })),
+      new Set(passed.map((p) => p.challengeId))
+    );
+    if (progress.get(challenge.id)?.unlocked === false) {
+      return c.json({ success: false, error: 'Challenge is locked' }, 403);
     }
 
     // 2. Create the submission record

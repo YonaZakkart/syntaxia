@@ -2,12 +2,16 @@ import { prisma } from '@syntaxia/db';
 import { resolveExecutionLimits } from '@syntaxia/execution-contracts';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { computeProgress } from '../lib/progress';
+import { optionalAuthMiddleware } from '../middleware/auth';
 import { challengeRateLimit } from '../middleware/rateLimit';
+import type { AppEnv } from '../types';
 
-const app = new Hono();
+const app = new Hono<AppEnv>();
 
 // Apply rate limiting to all challenge routes
 app.use('*', challengeRateLimit);
+app.use('*', optionalAuthMiddleware);
 
 // Zod 4's .uuid() enforces RFC version/variant nibbles, but existing
 // challenge and language ids in the database are not canonical UUIDs.
@@ -26,6 +30,7 @@ app.get('/', async (c) => {
         id: true,
         title: true,
         difficulty: true,
+        order: true,
         language: {
           select: {
             id: true,
@@ -35,7 +40,35 @@ app.get('/', async (c) => {
       },
     });
 
-    return c.json({ success: true, data: challenges });
+    const user = c.get('user');
+    if (!user) {
+      return c.json({ success: true, data: challenges });
+    }
+
+    const passed = await prisma.submission.findMany({
+      where: { userId: user.userId, status: 'PASSED' },
+      select: { challengeId: true },
+      distinct: ['challengeId'],
+    });
+    const completedIds = new Set(passed.map((p) => p.challengeId));
+    const progress = computeProgress(
+      challenges.map((ch) => ({
+        id: ch.id,
+        languageName: ch.language.name,
+        difficulty: ch.difficulty,
+        order: ch.order,
+      })),
+      completedIds
+    );
+
+    return c.json({
+      success: true,
+      data: challenges.map((ch) => ({
+        ...ch,
+        completed: progress.get(ch.id)?.completed ?? false,
+        unlocked: progress.get(ch.id)?.unlocked ?? true,
+      })),
+    });
   } catch (error) {
     console.error('Error fetching challenges:', error);
     return c.json({ success: false, error: 'Internal Server Error' }, 500);
@@ -82,6 +115,7 @@ app.get('/:id', async (c) => {
         title: challenge.title,
         description: challenge.description,
         difficulty: challenge.difficulty,
+        order: challenge.order,
         starterCode: challenge.starterCode,
         language: {
           id: challenge.language.id,

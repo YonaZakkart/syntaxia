@@ -1,9 +1,18 @@
-export type ChallengeDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type ChallengeDifficulty =
+  | 'VERY_EASY'
+  | 'EASY'
+  | 'MEDIUM'
+  | 'ADVANCED'
+  | 'HARD'
+  | 'EXPERT';
 
 export type ChallengeSummary = {
   id: string;
   title: string;
   difficulty: string;
+  order?: number;
+  completed?: boolean;
+  unlocked?: boolean;
   language: {
     id: string;
     name: string;
@@ -28,6 +37,7 @@ export type ChallengeDetail = {
   title: string;
   description: string;
   difficulty: string;
+  order?: number;
   starterCode: string;
   language: {
     id: string;

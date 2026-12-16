@@ -1,3 +1,96 @@
+export const DIFFICULTY_ORDER = [
+  'VERY_EASY',
+  'EASY',
+  'MEDIUM',
+  'ADVANCED',
+  'HARD',
+  'EXPERT',
+] as const;
+
+// Active planets in galaxy order (ADR 023). Dormant planets never block.
+export const ACTIVE_PLANET_ORDER = ['Python', 'JavaScript', 'TypeScript'];
+
+export interface ProgressChallenge {
+  id: string;
+  languageName: string;
+  difficulty: string;
+  order: number;
+}
+
+export interface ChallengeProgress {
+  completed: boolean;
+  unlocked: boolean;
+}
+
+function zoneRank(difficulty: string): number {
+  const idx = DIFFICULTY_ORDER.indexOf(difficulty as never);
+  return idx === -1 ? DIFFICULTY_ORDER.length : idx;
+}
+
+/**
+ * Derives per-challenge progress from the set of completed challenge ids.
+ * A planet is unlocked when it is the first active planet with challenges, or
+ * the previous active planet's first zone (VERY_EASY) is fully completed.
+ * Inside a planet, a challenge is unlocked when it is first in sequence or
+ * its immediate predecessor is completed.
+ */
+export function computeProgress(
+  challenges: ProgressChallenge[],
+  completedIds: ReadonlySet<string>
+): Map<string, ChallengeProgress> {
+  const byLanguage = new Map<string, ProgressChallenge[]>();
+  for (const challenge of challenges) {
+    const list = byLanguage.get(challenge.languageName) ?? [];
+    list.push(challenge);
+    byLanguage.set(challenge.languageName, list);
+  }
+  for (const list of byLanguage.values()) {
+    list.sort(
+      (a, b) =>
+        zoneRank(a.difficulty) - zoneRank(b.difficulty) ||
+        a.order - b.order ||
+        a.id.localeCompare(b.id)
+    );
+  }
+
+  const activePresent = ACTIVE_PLANET_ORDER.filter((name) =>
+    byLanguage.has(name)
+  );
+
+  const planetUnlocked = new Map<string, boolean>();
+  activePresent.forEach((name, index) => {
+    if (index === 0) {
+      planetUnlocked.set(name, true);
+      return;
+    }
+    const previous = byLanguage.get(activePresent[index - 1]) ?? [];
+    const previousZone1 = previous.filter((c) => c.difficulty === 'VERY_EASY');
+    planetUnlocked.set(
+      name,
+      previousZone1.length > 0 &&
+        previousZone1.every((c) => completedIds.has(c.id))
+    );
+  });
+
+  const result = new Map<string, ChallengeProgress>();
+  for (const [languageName, list] of byLanguage) {
+    const unlockedPlanet = planetUnlocked.get(languageName) ?? true;
+    list.forEach((challenge, index) => {
+      const completed = completedIds.has(challenge.id);
+      const predecessor = list[index - 1];
+      result.set(challenge.id, {
+        completed,
+        unlocked:
+          unlockedPlanet &&
+          (completed ||
+            index === 0 ||
+            (predecessor ? completedIds.has(predecessor.id) : false)),
+      });
+    });
+  }
+  return result;
+}
+
 export const EXP_BY_DIFFICULTY: Record<string, number> = {
   VERY_EASY: 10,
   EASY: 20,

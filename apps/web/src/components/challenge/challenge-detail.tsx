@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from '@/components/i18n/locale-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/card';
 import { useChallenge } from '@/hooks/use-challenge';
 import { useChallenges } from '@/hooks/use-challenges';
+import { slugForLanguage } from '@/lib/galaxy';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -41,6 +43,7 @@ function formatBytes(bytes: number) {
 export function ChallengeDetail({ challengeId }: { challengeId: string }) {
   const { challenge, status, error, reload } = useChallenge(challengeId);
   const { challenges } = useChallenges();
+  const { messages } = useLocale();
 
   if (status === 'loading') return <DetailSkeleton />;
   if (status === 'not-found') return <NotFoundState />;
@@ -52,14 +55,16 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
   const publicTests = challenge.testCases.filter(
     (testCase) => testCase.isPublic
   );
+  const summary = challenges.find((c) => c.id === challenge.id);
+  const locked = summary?.unlocked === false;
 
   return (
     <div className="space-y-6">
       <div>
         <Button asChild className="-ml-2 mb-4 h-9" size="sm" variant="ghost">
-          <Link href="/challenges">
+          <Link href={`/planets/${slugForLanguage(challenge.language.name)}`}>
             <ArrowLeft aria-hidden className="size-4" />
-            Back to challenges
+            {messages.galaxy.backToGalaxy}
           </Link>
         </Button>
 
@@ -106,6 +111,7 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
           <ChallengeWorkspace
             challenge={challenge}
             key={challenge.id}
+            locked={locked}
             variants={challenges}
           />
 
