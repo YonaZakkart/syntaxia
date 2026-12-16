@@ -22,6 +22,7 @@ import {
   ListChecks,
   type LucideIcon,
   RefreshCw,
+  Star,
 } from 'lucide-react';
 import Link from 'next/link';
 import { ChallengeWorkspace } from './challenge-workspace';
@@ -84,6 +85,15 @@ export function ChallengeDetail({ challengeId }: { challengeId: string }) {
               >
                 {challenge.language.name} {challenge.language.version}
               </Badge>
+              {summary?.stars ? (
+                <Badge
+                  className="border-amber-300/25 bg-amber-300/10 text-amber-200"
+                  variant="outline"
+                >
+                  <Star aria-hidden className="size-3 fill-amber-300" />
+                  {summary.stars}/3
+                </Badge>
+              ) : null}
             </div>
             <h1 className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               {challenge.title}

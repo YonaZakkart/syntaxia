@@ -2,7 +2,7 @@ import { prisma } from '@syntaxia/db';
 import { resolveExecutionLimits } from '@syntaxia/execution-contracts';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { computeProgress } from '../lib/progress';
+import { computeProgress, computeStars } from '../lib/progress';
 import { optionalAuthMiddleware } from '../middleware/auth';
 import { challengeRateLimit } from '../middleware/rateLimit';
 import type { AppEnv } from '../types';
@@ -45,12 +45,17 @@ app.get('/', async (c) => {
       return c.json({ success: true, data: challenges });
     }
 
-    const passed = await prisma.submission.findMany({
-      where: { userId: user.userId, status: 'PASSED' },
-      select: { challengeId: true },
-      distinct: ['challengeId'],
+    const userSubmissions = await prisma.submission.findMany({
+      where: { userId: user.userId },
+      select: { challengeId: true, status: true },
+      orderBy: { createdAt: 'asc' },
     });
-    const completedIds = new Set(passed.map((p) => p.challengeId));
+    const completedIds = new Set(
+      userSubmissions
+        .filter((s) => s.status === 'PASSED')
+        .map((s) => s.challengeId)
+    );
+    const starsByChallenge = computeStars(userSubmissions);
     const progress = computeProgress(
       challenges.map((ch) => ({
         id: ch.id,
@@ -67,6 +72,7 @@ app.get('/', async (c) => {
         ...ch,
         completed: progress.get(ch.id)?.completed ?? false,
         unlocked: progress.get(ch.id)?.unlocked ?? true,
+        stars: starsByChallenge.get(ch.id) ?? null,
       })),
     });
   } catch (error) {

@@ -25,6 +25,7 @@ export const en = {
     avatarHint: 'Optional. It stays on this machine.',
     statsTitle: 'Statistics',
     solved: 'Solved',
+    stars: 'Stars',
     submissions: 'Submissions',
     languagesUsed: 'Languages',
     noSubmissionsYet:
@@ -246,6 +247,7 @@ export const en = {
     notFoundText: 'That planet is not in this galaxy yet.',
     backToGalaxy: 'Back to challenges',
     emptyZone: 'No challenges in this zone yet.',
+    starsLabel: '{n} stars',
   },
   landing: {
     navFeatures: 'Features',

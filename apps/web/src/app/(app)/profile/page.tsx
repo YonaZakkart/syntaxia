@@ -39,6 +39,7 @@ type ProfileResponse = {
     skills: { languageId: string; level: SkillLevel }[];
     stats: {
       solved: number;
+      stars: number;
       submissions: number;
       languages: {
         languageId: string;
@@ -354,8 +355,9 @@ export default function ProfilePage() {
 
       {!onboarding ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
             <StatCard label={t.solved} value={data.stats.solved} />
+            <StatCard label={t.stars} value={data.stats.stars} />
             <StatCard label={t.submissions} value={data.stats.submissions} />
             <StatCard
               label={t.languagesUsed}

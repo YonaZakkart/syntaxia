@@ -27,6 +27,7 @@ export const es: Messages = {
     avatarHint: 'Opcional. Se queda en esta máquina.',
     statsTitle: 'Estadísticas',
     solved: 'Resueltos',
+    stars: 'Estrellas',
     submissions: 'Entregas',
     languagesUsed: 'Lenguajes',
     noSubmissionsYet:
@@ -247,6 +248,7 @@ export const es: Messages = {
     notFoundText: 'Ese planeta todavía no está en esta galaxia.',
     backToGalaxy: 'Volver a desafíos',
     emptyZone: 'Todavía no hay desafíos en esta zona.',
+    starsLabel: '{n} estrellas',
   },
   landing: {
     navFeatures: 'Características',

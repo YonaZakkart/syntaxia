@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useChallenges } from '@/hooks/use-challenges';
 import { SLUG_TO_LANGUAGE, ZONE_ORDER, zoneName } from '@/lib/galaxy';
-import { ArrowLeft, CheckCircle2, Lock, Search } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Lock, Search, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { getDifficultyMeta } from './difficulty';
@@ -120,9 +120,31 @@ export function PlanetBrowser({ slug }: { slug: string }) {
                       {challenge.title}
                     </span>
                     {challenge.completed ? (
-                      <span className="flex items-center gap-1 text-xs font-medium text-emerald-300">
-                        <CheckCircle2 aria-hidden className="size-4" />
-                        {t.completed}
+                      <span className="flex items-center gap-2 text-xs font-medium text-emerald-300">
+                        <span className="flex items-center gap-1">
+                          <CheckCircle2 aria-hidden className="size-4" />
+                          {t.completed}
+                        </span>
+                        <span
+                          aria-label={t.starsLabel.replace(
+                            '{n}',
+                            String(challenge.stars ?? 1)
+                          )}
+                          className="flex items-center gap-0.5"
+                          role="img"
+                        >
+                          {[1, 2, 3].map((star) => (
+                            <Star
+                              aria-hidden
+                              className={
+                                star <= (challenge.stars ?? 1)
+                                  ? 'size-4 fill-amber-300 text-amber-300'
+                                  : 'size-4 text-slate-600'
+                              }
+                              key={star}
+                            />
+                          ))}
+                        </span>
                       </span>
                     ) : challenge.unlocked === false ? (
                       <span className="flex items-center gap-1 text-xs text-slate-400">

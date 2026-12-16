@@ -2,7 +2,7 @@ import { prisma } from '@syntaxia/db';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { getLocalUser, setLocalUser } from '../lib/localMode';
-import { computeExp, levelStats } from '../lib/progress';
+import { computeStars, expForChallenge, levelStats } from '../lib/progress';
 import { authMiddleware } from '../middleware/auth';
 import type { AppEnv } from '../types';
 
@@ -100,14 +100,28 @@ app.get('/', async (c) => {
       ]);
 
     const solvedIds = solvedGroups.map((g) => g.challengeId);
-    const solvedChallenges = solvedIds.length
-      ? await prisma.challenge.findMany({
-          where: { id: { in: solvedIds } },
-          select: { difficulty: true },
-        })
-      : [];
-    const exp = levelStats(
-      computeExp(solvedChallenges.map((ch) => ch.difficulty))
+    const [solvedChallenges, allSubmissions] = await Promise.all([
+      solvedIds.length
+        ? prisma.challenge.findMany({
+            where: { id: { in: solvedIds } },
+            select: { id: true, difficulty: true },
+          })
+        : [],
+      prisma.submission.findMany({
+        where: { userId: user.userId },
+        select: { challengeId: true, status: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+    const starsByChallenge = computeStars(allSubmissions);
+    const totalExpValue = solvedChallenges.reduce((sum, ch) => {
+      const stars = starsByChallenge.get(ch.id) ?? 1;
+      return sum + expForChallenge(ch.difficulty, stars);
+    }, 0);
+    const exp = levelStats(totalExpValue);
+    const totalStars = solvedChallenges.reduce(
+      (sum, ch) => sum + (starsByChallenge.get(ch.id) ?? 1),
+      0
     );
 
     const nameById = new Map(languages.map((l) => [l.id, l.name]));
@@ -119,6 +133,7 @@ app.get('/', async (c) => {
         skills,
         stats: {
           solved: solvedIds.length,
+          stars: totalStars,
           submissions: totalSubmissions,
           languages: byLanguage
             .map((g) => ({

@@ -4,7 +4,10 @@ import {
   type ProgressChallenge,
   computeExp,
   computeProgress,
+  computeStars,
+  expForChallenge,
   levelStats,
+  starsForAttempts,
 } from './progress';
 
 describe('computeExp', () => {
@@ -30,6 +33,35 @@ const js = (
 ): ProgressChallenge => ({
   ...py(id, difficulty, order),
   languageName: 'JavaScript',
+});
+
+describe('stars', () => {
+  it('maps attempts until first pass to 3/2/1 stars', () => {
+    assert.equal(starsForAttempts(1), 3);
+    assert.equal(starsForAttempts(2), 2);
+    assert.equal(starsForAttempts(3), 2);
+    assert.equal(starsForAttempts(4), 1);
+  });
+
+  it('derives stars chronologically and ignores later submissions', () => {
+    const stars = computeStars([
+      { challengeId: 'a', status: 'WRONG_ANSWER' },
+      { challengeId: 'a', status: 'PASSED' },
+      { challengeId: 'a', status: 'PASSED' },
+      { challengeId: 'b', status: 'PASSED' },
+      { challengeId: 'c', status: 'WRONG_ANSWER' },
+    ]);
+    assert.equal(stars.get('a'), 2);
+    assert.equal(stars.get('b'), 3);
+    assert.equal(stars.get('c'), undefined);
+  });
+
+  it('applies the EXP multiplier with rounding', () => {
+    assert.equal(expForChallenge('EASY', 3), 30);
+    assert.equal(expForChallenge('EASY', 2), 25);
+    assert.equal(expForChallenge('ADVANCED', 2), 88);
+    assert.equal(expForChallenge('EXPERT', 1), 200);
+  });
 });
 
 describe('computeProgress', () => {

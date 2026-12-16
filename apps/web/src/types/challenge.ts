@@ -13,6 +13,7 @@ export type ChallengeSummary = {
   order?: number;
   completed?: boolean;
   unlocked?: boolean;
+  stars?: number | null;
   language: {
     id: string;
     name: string;

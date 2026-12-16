@@ -91,6 +91,38 @@ export function computeProgress(
   return result;
 }
 
+export interface OrderedSubmission {
+  challengeId: string;
+  status: string;
+}
+
+/** Stars from Submit attempts until (and including) the first PASSED. */
+export function starsForAttempts(attemptsUntilPass: number): number {
+  if (attemptsUntilPass <= 1) return 3;
+  if (attemptsUntilPass <= 3) return 2;
+  return 1;
+}
+
+/**
+ * Stars per completed challenge, from submissions in chronological order.
+ * Run Code never persists, so it cannot inflate or deflate the count.
+ */
+export function computeStars(
+  submissions: OrderedSubmission[]
+): Map<string, number> {
+  const attempts = new Map<string, number>();
+  const stars = new Map<string, number>();
+  for (const submission of submissions) {
+    if (stars.has(submission.challengeId)) continue;
+    const count = (attempts.get(submission.challengeId) ?? 0) + 1;
+    attempts.set(submission.challengeId, count);
+    if (submission.status === 'PASSED') {
+      stars.set(submission.challengeId, starsForAttempts(count));
+    }
+  }
+  return stars;
+}
+
 export const EXP_BY_DIFFICULTY: Record<string, number> = {
   VERY_EASY: 10,
   EASY: 20,
@@ -112,6 +144,13 @@ export function computeExp(difficulties: Iterable<string>): number {
     total += EXP_BY_DIFFICULTY[difficulty] ?? 0;
   }
   return total;
+}
+
+/** EXP for a first pass, with the star bonus: 3★ ×1.5, 2★ ×1.25, 1★ ×1. */
+export function expForChallenge(difficulty: string, stars: number): number {
+  const base = EXP_BY_DIFFICULTY[difficulty] ?? 0;
+  const multiplier = stars >= 3 ? 1.5 : stars === 2 ? 1.25 : 1;
+  return Math.round(base * multiplier);
 }
 
 export interface LevelStats {
